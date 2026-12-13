@@ -14,6 +14,14 @@ if (!host || (profile !== 'development' && new URL(host).protocol !== 'https:'))
 
 // react-native-config embeds these values in the binary. Never copy the whole environment.
 const keys = ['APP_IDENTIFIER', 'APP_NAME', 'APP_LINK_PREFIX', 'FLEETBASE_HOST', 'FLEETBASE_KEY', 'GOOGLE_MAPS_API_KEY', 'STOREFRONT_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_IOS_CLIENT_ID'];
+// AndroidManifest.xml always references this resource, including offline debug builds.
+if (platform === 'android' && !process.env.GOOGLE_MAPS_API_KEY) {
+    if (profile !== 'development') {
+        throw new Error('Set the Android Maps key for this environment');
+    }
+    console.warn('No Android Maps key. Map tiles will be unavailable.');
+    process.env.GOOGLE_MAPS_API_KEY = 'offline-placeholder';
+}
 const lines = keys.filter(key => process.env[key]).map(key => {
     if (/[\r\n]/.test(process.env[key])) {
         throw new Error('Invalid multiline setting: ' + key);
