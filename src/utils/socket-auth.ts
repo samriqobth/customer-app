@@ -16,7 +16,6 @@
  * connects anonymously, exactly as it did before.
  */
 import { adapter as storefrontAdapter } from '../hooks/use-storefront';
-import { getString } from '../hooks/use-storage';
 
 export interface SocketTokenResponse {
     token: string;
@@ -43,13 +42,6 @@ export function getCustomerToken(customer: any): string | null {
         token = customer.getAttribute('token');
     } else if (customer && typeof customer === 'object') {
         token = customer.token;
-    }
-    if (!token) {
-        try {
-            token = getString('_customer_token');
-        } catch (_) {
-            token = null;
-        }
     }
     return typeof token === 'string' && token.length > 0 ? token : null;
 }

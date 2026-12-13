@@ -4,13 +4,16 @@ import { Customer } from '@fleetbase/storefront';
 import { AuthProvider, useAuth } from '../../src/contexts/AuthContext.shared';
 
 const mockStoredCustomer = { id: 'customer_a', token: 'fixture-a', name: 'A' };
+let mockStoredRecord: Record<string, unknown> = mockStoredCustomer;
 const mockAdapter = { post: jest.fn() };
 const mockStorefront = { customers: { verifyCode: jest.fn(), create: jest.fn(), login: jest.fn() } };
 const mockLocale = jest.fn();
+const mockSetSdkCustomerToken = jest.fn();
+jest.mock('../../src/commerce/sdk-session', () => ({ setSdkCustomerToken: (token: string | null) => mockSetSdkCustomerToken(token) }));
 jest.mock('../../src/hooks/use-storefront', () => ({ __esModule: true, default: () => ({ storefront: mockStorefront, adapter: mockAdapter }) }));
 jest.mock('../../src/hooks/use-storage', () => {
     const React = require('react');
-    return { __esModule: true, default: function useMockStorage(key: string, fallback: unknown) { return React.useState(key === 'customer' ? mockStoredCustomer : key === '_customer_token' ? mockStoredCustomer.token : fallback); }, storage: { removeItem: jest.fn(), setMap: jest.fn() } };
+    return { __esModule: true, default: function useMockStorage(key: string, fallback: unknown) { return React.useState(key === 'customer' ? mockStoredRecord : key === '_customer_token' ? mockStoredCustomer.token : fallback); }, storage: { removeItem: jest.fn(), setMap: jest.fn() } };
 }, { virtual: true });
 jest.mock('../../src/contexts/LanguageContext', () => ({ useLanguage: () => ({ setLocale: mockLocale }) }));
 jest.mock('../../src/contexts/NotificationContext', () => ({ useNotification: () => ({ deviceToken: null }) }));
@@ -25,6 +28,7 @@ function Probe() { auth = useAuth(); return null; }
 let tree: TestRenderer.ReactTestRenderer;
 beforeEach(async () => {
     jest.clearAllMocks();
+    mockStoredRecord = mockStoredCustomer;
     await act(async () => { tree = TestRenderer.create(<AuthProvider><Probe /></AuthProvider>); });
 });
 afterEach(async () => { await act(async () => tree.unmount()); });
@@ -73,4 +77,23 @@ test('default address updates require the server to confirm the selected public 
     update.mockResolvedValueOnce(new Customer({...mockStoredCustomer,address_id:'place_requested'}));
     await act(async()=>{await auth.updateCustomerLocation({id:'place_requested'});});
     expect(auth.customer?.getAttribute('address_id')).toBe('place_requested');
+});
+
+
+test('the principal is the sole source of SDK credentials, including logout', async () => {
+    expect(mockSetSdkCustomerToken).toHaveBeenLastCalledWith('fixture-a');
+    await act(async () => { await auth.createCustomerSession(new Customer({id:'customer_b',token:'fixture-b'})); });
+    expect(mockSetSdkCustomerToken).toHaveBeenLastCalledWith('fixture-b');
+    await act(async () => auth.logout());
+    expect(mockSetSdkCustomerToken).toHaveBeenLastCalledWith(null);
+});
+
+
+test('a legacy unbound token cannot restore a different stored customer', async () => {
+    await act(async () => tree.unmount());
+    mockStoredRecord = { id: 'customer_b' };
+    await act(async () => { tree = TestRenderer.create(<AuthProvider><Probe /></AuthProvider>); });
+    expect(auth.customer).toBeNull();
+    expect(auth.isAuthenticated).toBe(false);
+    expect(mockSetSdkCustomerToken).toHaveBeenLastCalledWith(null);
 });

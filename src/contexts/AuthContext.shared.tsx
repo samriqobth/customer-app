@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useMemo, useEffect, useCallback, useRef, useState } from 'react';
+import React, { createContext, useContext, useReducer, useMemo, useEffect, useLayoutEffect, useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { EventRegister } from 'react-native-event-listeners';
 import { Customer } from '@fleetbase/storefront';
@@ -9,6 +9,7 @@ import { useLanguage } from './LanguageContext';
 import { useNotification } from './NotificationContext';
 
 import { authReducer } from './auth-state';
+import { setSdkCustomerToken } from '../commerce/sdk-session';
 
 // Set customer default location
 const setCustomerDefaultLocation = (customer: Customer) => {
@@ -55,26 +56,28 @@ function useAuthValue() {
     const { setLocale } = useLanguage();
     const { deviceToken } = useNotification();
     const [storedCustomer, setStoredCustomer] = useStorage<Record<string, unknown> | null>('customer', null);
-    const [authToken, setAuthToken] = useStorage<string | null>('_customer_token', null);
+    const [, setAuthToken] = useStorage<string | null>('_customer_token', null);
     const [state, dispatch] = useReducer(authReducer, {
         isSendingCode: false,
         isVerifyingCode: false,
         isSigningOut: false,
-        customer: storedCustomer ? new Customer(storedCustomer, adapter) : null,
+        customer: storedCustomer && typeof storedCustomer.id === 'string' && typeof storedCustomer.token === 'string' && storedCustomer.token ? new Customer(storedCustomer, adapter) : null,
         phone: null,
     });
 
     const principal = useRef(state.customer);
     const sessionEpoch = useRef(0);
 
-    // Restore session on app load
-    useEffect(() => {
-        const restored = storedCustomer ? new Customer(storedCustomer, adapter) : null;
-        if (restored && !restored.token && authToken) restored.setAttribute('token', authToken);
-        if (principal.current?.id !== restored?.id) sessionEpoch.current += 1;
+    // An orphan legacy token cannot establish a session for another principal.
+    useLayoutEffect(() => {
+        const restored = storedCustomer && typeof storedCustomer.id === 'string' && typeof storedCustomer.token === 'string' && storedCustomer.token
+            ? new Customer(storedCustomer, adapter) : null;
+        if (principal.current?.id !== restored?.id || principal.current?.token !== restored?.token) sessionEpoch.current += 1;
         principal.current = restored;
+        setSdkCustomerToken(restored?.token ?? null);
         dispatch({ type: 'RESTORE_SESSION', customer: restored });
-    }, [storedCustomer, adapter, authToken]);
+    }, [storedCustomer, adapter]);
+    useLayoutEffect(() => () => setSdkCustomerToken(null), []);
 
     // Keep the push token registered for the signed-in customer. The token can arrive after
     // login (e.g. once the Android 13+ notification permission is granted) or rotate at any
@@ -104,6 +107,7 @@ function useAuthValue() {
             if (!newCustomer) {
                 sessionEpoch.current += 1;
                 principal.current = null;
+                setSdkCustomerToken(null);
                 setStoredCustomer(null);
                 setAuthToken(null);
                 dispatch({ type: 'UPDATE', customer: null });
@@ -118,8 +122,9 @@ function useAuthValue() {
                 customerInstance.setAttribute('token', principal.current.token);
             }
             if (!customerInstance.id || !customerInstance.token) throw new Error('Customer response lacks identity or session token');
-            if (principal.current?.id !== customerInstance.id) sessionEpoch.current += 1;
+            if (principal.current?.id !== customerInstance.id || principal.current?.token !== customerInstance.token) sessionEpoch.current += 1;
             principal.current = customerInstance;
+            setSdkCustomerToken(customerInstance.token);
             setAuthToken(customerInstance.token);
 
             setStoredCustomer(customerInstance.serialize());
@@ -381,8 +386,9 @@ function useAuthValue() {
         // Reset locale
         setLocale(storefrontConfig('defaultLocale', 'en'));
 
+        const epoch = sessionEpoch.current;
         later(() => {
-            dispatch({ type: 'LOGOUT', isSigningOut: false });
+            if (epoch === sessionEpoch.current && !principal.current) dispatch({ type: 'LOGOUT', isSigningOut: false });
         });
     }, [setCustomer, state.customer, deviceToken, adapter, setLocale]);
 

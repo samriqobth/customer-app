@@ -19,7 +19,7 @@ export function authReducer(state: AuthState, action: AuthAction): AuthState {
     switch (action.type) {
         case 'RESTORE_SESSION':
         case 'UPDATE':
-            return { ...state, customer: action.customer };
+            return { ...state, customer: action.customer, isSigningOut: action.customer ? false : state.isSigningOut };
         case 'LOGIN':
         case 'CREATING_ACCOUNT':
             return { ...state, phone: action.phone, isSendingCode: action.isSendingCode ?? false };

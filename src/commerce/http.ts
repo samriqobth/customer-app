@@ -81,3 +81,16 @@ export function withHeaders<T>(adapter: T, headers: Record<string, string>): T {
     const target = adapter as unknown as { setHeaders?: (headers: Record<string, string>) => T };
     return typeof target?.setHeaders === 'function' ? target.setHeaders(headers) : adapter;
 }
+
+/** SDK 2 merges setHeaders. Remove the prior customer credential, including
+ * old casing, without changing the store key or language. */
+export function replaceCustomerToken(adapter: unknown, token: string | null): void {
+    if (!adapter || typeof adapter !== 'object' || !('headers' in adapter)) return;
+    const target = adapter as { headers: HeadersInit };
+    const headers = new Headers(target.headers);
+    headers.delete('Customer-Token');
+    if (token) headers.set('Customer-Token', token);
+    const next: Record<string, string> = {};
+    headers.forEach((value, key) => { next[key] = value; });
+    target.headers = next;
+}
