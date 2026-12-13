@@ -16,12 +16,14 @@
       "android": {
         "ndk": "27.1.12297006",
         "gradleCommand": ":app:assembleDebug",
-        "withoutCredentials": true
+        "withoutCredentials": true,
+        "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-57"
       },
       "ios": {
         "scheme": "StorefrontApp",
         "buildConfiguration": "Debug",
-        "simulator": true
+        "simulator": true,
+        "image": "macos-tahoe-26.5-xcode-26.6"
       }
     },
     "preview": {
@@ -33,12 +35,14 @@
       },
       "android": {
         "ndk": "27.1.12297006",
-        "buildType": "apk"
+        "buildType": "apk",
+        "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-57"
       },
       "ios": {
         "scheme": "StorefrontApp",
         "buildConfiguration": "Release",
-        "simulator": true
+        "simulator": true,
+        "image": "macos-tahoe-26.5-xcode-26.6"
       }
     },
     "production": {
@@ -50,11 +54,13 @@
       },
       "android": {
         "ndk": "27.1.12297006",
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-57"
       },
       "ios": {
         "scheme": "StorefrontApp",
-        "buildConfiguration": "Release"
+        "buildConfiguration": "Release",
+        "image": "macos-tahoe-26.5-xcode-26.6"
       }
     }
   }
