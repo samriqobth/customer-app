@@ -52,7 +52,7 @@ export function get(target, path, defaultValue = null) {
     }
 
     if (isFunction) {
-        return HelperUtil.getResolved(object, path);
+        return invokeAndGet(target, path, defaultValue);
     }
 }
 

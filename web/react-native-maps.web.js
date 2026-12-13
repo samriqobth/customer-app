@@ -1,3 +1,4 @@
+/* global performance:readonly */
 import React, { useEffect, forwardRef } from 'react';
 import { MapContainer, TileLayer, Marker as LeafletMarker, Polyline as LeafletPolyline, Polygon as LeafletPolygon, useMapEvent, useMap } from 'react-leaflet';
 import L from 'leaflet';

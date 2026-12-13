@@ -226,7 +226,7 @@ export function restoreFleetbaseStoreLocation(data) {
     // If POJO resource object
     if (isPojoResource(data)) {
         if (data.attributes && data.attributes.place) {
-            data.attributes.place = restoreFleetbasePlace(data.attributes / place);
+            data.attributes.place = restoreFleetbasePlace(data.attributes.place);
         }
 
         return new StoreLocation(data.attributes, storefrontAdapter);
@@ -347,7 +347,6 @@ async function handleIncomingPosition({ position, latitude, longitude, storageKe
         return place;
     }
 
-    return null;
 }
 
 export async function getLiveLocation() {
