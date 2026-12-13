@@ -55,7 +55,7 @@ describe('runtime themes on web', () => {
 
     test('ensureBrandTheme adds the root rule to the page', () => {
         const styles = new Map<string, { id: string; textContent: string }>();
-        (global as any).document = {
+        (globalThis as any).document = {
             getElementById: (id: string) => styles.get(id) ?? null,
             createElement: () => ({ id: '', textContent: '' }),
             head: { appendChild: (style: { id: string; textContent: string }) => styles.set(style.id, style) },
@@ -68,7 +68,7 @@ describe('runtime themes on web', () => {
             expect(name).toBe('darkBlueBrand');
             expect(styles.get('storefront_theme_darkBlueBrand')?.textContent).toMatch(/^\.t_darkBlueBrand\{--background:[^;]+;.*--primary:var\(--c-pink-800\);/);
         } finally {
-            delete (global as any).document;
+            delete (globalThis as any).document;
         }
     });
 });

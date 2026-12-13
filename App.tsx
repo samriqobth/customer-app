@@ -25,7 +25,7 @@ function AppContent(): React.JSX.Element {
     const { themeName: appTheme, scheme } = useBranding();
 
     return (
-        <TamaguiProvider config={config} theme={appTheme}>
+        <TamaguiProvider config={config} defaultTheme={appTheme}>
             <Theme name={appTheme}>
                 {/* The app's scheme, not the device's, sets the status bar text color. */}
                 <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
@@ -63,7 +63,7 @@ function AppContent(): React.JSX.Element {
 function TestContent(): React.JSX.Element {
     const { themeName: appTheme } = useBranding();
     return (
-        <TamaguiProvider config={config} theme={appTheme}>
+        <TamaguiProvider config={config} defaultTheme={appTheme}>
             <Theme name={appTheme}>
                 <GestureHandlerRootView style={{ flex: 1 }}>
                     <SafeAreaProvider>

@@ -33,7 +33,7 @@ import { BrandingProvider, useBranding } from '../../src/branding/BrandingProvid
 import { getActiveTheme } from '../../src/branding/runtime-theme';
 import { resolveBranding } from '../../src/branding/resolve';
 
-(global as any).IS_REACT_ACT_ENVIRONMENT = true;
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 function renderWithBranding(resolved?: ReturnType<typeof resolveBranding>) {
     const ref: { current: ReturnType<typeof useBranding> | null } = { current: null };
@@ -127,7 +127,7 @@ describe('BrandingProvider', () => {
     });
 
     test('applies a dev-only local preview over the build branding', () => {
-        (global as any).__DEV__ = true;
+        (globalThis as any).__DEV__ = true;
         mockStore.set('storefront:branding-preview', JSON.stringify({ schemaVersion: 1, colors: { preset: 'indigo' } }));
         const ref = renderWithBranding();
         expect(ref.current!.branding.preset).toBe('indigo');
@@ -135,7 +135,7 @@ describe('BrandingProvider', () => {
     });
 
     test('ignores a malformed local preview', () => {
-        (global as any).__DEV__ = true;
+        (globalThis as any).__DEV__ = true;
         mockStore.set('storefront:branding-preview', '{not json');
         const ref = renderWithBranding();
         expect(ref.current!.themeName).toBe('lightBlue');

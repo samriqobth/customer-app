@@ -6,7 +6,7 @@ import { screenSlot } from '../../src/extensions/screens/screen-slot';
 import { SCREEN_IDS } from '../../src/extensions/screens/screen-ids';
 import type { ScreenRegistryDefinition } from '../../src/extensions/screens/types';
 
-(global as any).IS_REACT_ACT_ENVIRONMENT = true;
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const Label = ({ text, route }: any) => React.createElement('label', { text, param: route?.params?.storeId });
 const component = (text: string) => (props: any) => <Label text={text} {...props} />;

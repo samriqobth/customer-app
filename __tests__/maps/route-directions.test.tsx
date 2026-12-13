@@ -9,7 +9,7 @@ jest.mock('../../src/utils', () => ({ config: (key: string) => (key === 'GOOGLE_
 
 import RouteDirections from '../../src/components/map/RouteDirections';
 
-(global as any).IS_REACT_ACT_ENVIRONMENT = true;
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const ROUTE = { routes: [{ polyline: { encodedPolyline: '_p~iF~ps|U_ulLnnqC' }, distanceMeters: 2000, duration: '120s' }] };
 
