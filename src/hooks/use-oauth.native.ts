@@ -1,14 +1,11 @@
 import { useState, useEffect } from 'react';
-import { authorize } from 'react-native-app-auth';
 import { config, toBoolean } from '../utils';
 import { appleAuth } from '@invertase/react-native-apple-authentication';
 import { toast } from '../utils/toast';
 import useStorefront, { adapter } from '../hooks/use-storefront';
 import { useAuth } from '../contexts/AuthContext';
-import { useNotification } from '../contexts/NotificationContext';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
-const APP_LINK_PREFIX = config('APP_LINK_PREFIX');
 
 const useOAuth = () => {
     const { storefront } = useStorefront();
@@ -55,7 +52,6 @@ const useOAuth = () => {
                 setError(errorMessage);
                 setLoading(false);
                 throw new Error(errorMessage);
-                return;
             }
 
             // Get the user's name
@@ -85,7 +81,7 @@ const useOAuth = () => {
             await GoogleSignin.hasPlayServices();
             const googleAuthResponse = await GoogleSignin.signIn();
 
-            const { idToken, user } = googleAuthResponse.data;
+            const { idToken } = googleAuthResponse.data;
             const customerJson = await adapter.post('customers/login-with-google', {
                 idToken,
                 clientId: `${config('GOOGLE_CLIENT_ID')}.apps.googleusercontent.com`,

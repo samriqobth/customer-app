@@ -8,6 +8,7 @@ import StoreCategoriesGrid from '../components/StoreCategoriesGrid';
 import StoreCategoriesPills from '../components/StoreCategoriesPills';
 import CategoryProductSlider from '../components/CategoryProductSlider';
 import useStorefrontData from '../hooks/use-storefront-data';
+import { getScopedStorageKey } from '../network/network-runtime';
 import useStorefrontInfo from '../hooks/use-storefront-info';
 import LocationPicker from '../components/LocationPicker';
 import CustomHeader from '../components/CustomHeader';
@@ -19,10 +20,10 @@ const StoreHomeScreen = () => {
     const navigation = useNavigation();
     const customHeaderHeight = 270;
     const scrollY = useRef(new Animated.Value(0)).current;
-    const { info, store, mode } = useStorefrontInfo();
+    const { info, store, mode, ownerInfo } = useStorefrontInfo();
     const { data: categories } = useStorefrontData(
         (storefront) => (mode === 'network' && store ? storefront.categories.query({ store: store.id }) : storefront.categories.findAll()),
-        { defaultValue: [], persistKey: `${info.id}_categories`, dependencies: [mode, store?.id] }
+        { defaultValue: [], persistKey: ownerInfo?.id && info.id ? getScopedStorageKey(ownerInfo.id, `categories:${info.id}`, store?.id) : null, dependencies: [mode, store?.id] }
     );
     const categoriesDisplay = storefrontConfig('storeCategoriesDisplay', 'grid');
     const tabBarHeight = useBottomTabBarHeight();

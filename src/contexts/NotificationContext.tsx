@@ -1,25 +1,42 @@
 import React, { createContext, useCallback, useContext, useEffect, useState, useRef } from 'react';
-import { Notifications } from 'react-native-notifications';
+import { Notifications, type Notification } from 'react-native-notifications';
+import type { NotificationActionResponse } from 'react-native-notifications/lib/dist/interfaces/NotificationActionResponse';
 import { Platform, PermissionsAndroid } from 'react-native';
 import useStorage from '../hooks/use-storage';
 
-export const NotificationContext = createContext();
+type NotificationListener = (notification: Notification, action?: NotificationActionResponse) => void;
 
-export const NotificationProvider = ({ children }) => {
-    const [notifications, setNotifications] = useStorage('_push_notifications', []);
-    const [lastNotification, setLastNotification] = useStorage('_last_push_notification');
-    const [deviceToken, setDeviceToken] = useStorage('_device_token');
+interface NotificationValue {
+    notifications: Notification[];
+    lastNotification: Notification | null;
+    deviceToken: string | null;
+    permissionGranted: boolean;
+    addNotificationListener: (callback: NotificationListener) => void;
+    removeNotificationListener: (callback: NotificationListener) => void;
+    requestNotificationPermission: () => Promise<boolean>;
+}
+
+export const NotificationContext = createContext<NotificationValue | null>(null);
+
+export const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
+    const [notifications, setNotifications] = useStorage<Notification[]>('_push_notifications', []);
+    const [lastNotification, setLastNotification] = useStorage<Notification | null>('_last_push_notification', null);
+    const [deviceToken, setDeviceToken] = useStorage<string | null>('_device_token', null);
     const [permissionGranted, setPermissionGranted] = useState(false);
-    const notificationListeners = useRef([]);
+    const notificationListeners = useRef<NotificationListener[]>([]);
+    // MMKV setters may change when the stored value type changes. Keep the
+    // native subscriptions stable while dispatching to the latest setters.
+    const setters = useRef({ setDeviceToken, setLastNotification, setNotifications });
+    useEffect(() => { setters.current = { setDeviceToken, setLastNotification, setNotifications }; }, [setDeviceToken, setLastNotification, setNotifications]);
 
     // Listeners get every push: received in the foreground (no action) or opened (with the
     // action). Stable functions, so screens can subscribe in an effect without resubscribing
     // on every render.
-    const addNotificationListener = useCallback((callback) => {
+    const addNotificationListener = useCallback((callback: NotificationListener) => {
         notificationListeners.current.push(callback);
     }, []);
 
-    const removeNotificationListener = useCallback((callback) => {
+    const removeNotificationListener = useCallback((callback: NotificationListener) => {
         notificationListeners.current = notificationListeners.current.filter((listener) => listener !== callback);
     }, []);
 
@@ -63,22 +80,23 @@ export const NotificationProvider = ({ children }) => {
         // arrive over the socket while the page is open).
         if (Platform.OS === 'web') return;
 
+        let disposed = false;
+        let cleanup: (() => void) | undefined;
+
         // Request permission first, then register for notifications
         const initializeNotifications = async () => {
             const hasPermission = await requestNotificationPermission();
+            if (disposed) return;
             
             if (!hasPermission && Platform.OS === 'android' && Platform.Version >= 33) {
                 console.log('Notification permission not granted, skipping registration');
                 return;
             }
 
-            Notifications.registerRemoteNotifications();
-
             // Foreground notification handler
             const notificationDisplayedListener = Notifications.events().registerNotificationReceivedForeground((notification, completion) => {
-                console.log('Notification received in foreground:', notification);
-                setLastNotification(notification);
-                setNotifications((prev) => [...prev, notification]);
+                setters.current.setLastNotification(notification);
+                setters.current.setNotifications((prev) => [...prev, notification]);
 
                 // Notify all listeners
                 notificationListeners.current.forEach((listener) => listener(notification));
@@ -99,8 +117,7 @@ export const NotificationProvider = ({ children }) => {
 
             // Notification opened handler
             const notificationOpenedListener = Notifications.events().registerNotificationOpened((notification, completion, action) => {
-                console.log('Notification opened:', notification);
-                setLastNotification(notification);
+                setters.current.setLastNotification(notification);
 
                 // Notify all listeners (optional, based on use case)
                 notificationListeners.current.forEach((listener) => listener(notification, action));
@@ -110,8 +127,7 @@ export const NotificationProvider = ({ children }) => {
 
             // Remote notifications registered successfully
             const registeredListener = Notifications.events().registerRemoteNotificationsRegistered((event) => {
-                setDeviceToken(event.deviceToken);
-                console.log('Device registered for remote notifications:', event.deviceToken);
+                setters.current.setDeviceToken(event.deviceToken);
             });
 
             // Failed to register for remote notifications
@@ -120,15 +136,18 @@ export const NotificationProvider = ({ children }) => {
             });
 
             // Clean up listeners on unmount
-            return () => {
+            cleanup = () => {
                 notificationDisplayedListener.remove();
                 notificationOpenedListener.remove();
                 registeredListener.remove();
                 registrationFailedListener.remove();
             };
+            // Install listeners before registration; the event may arrive synchronously.
+            Notifications.registerRemoteNotifications();
         };
 
-        initializeNotifications();
+        initializeNotifications().catch(() => { cleanup?.(); cleanup = undefined; console.warn('Unable to initialize push notifications'); });
+        return () => { disposed = true; cleanup?.(); };
     }, []);
 
     return (

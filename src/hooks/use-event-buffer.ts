@@ -1,72 +1,41 @@
 import { useRef, useCallback, useEffect } from 'react';
 
-const useEventBuffer = (eventHandler) => {
-    const queueRef = useRef([]);
-    const processingRef = useRef(false);
-    const destroyedRef = useRef(false);
+type BufferedEvent = { created_at?: string; data?: unknown };
 
-    const processQueue = useCallback(async () => {
-        if (processingRef.current || destroyedRef.current) return;
-        processingRef.current = true;
+/** Drain events immediately, including events added by a running handler. */
+const useEventBuffer = (eventHandler: (data: unknown) => void) => {
+    const queue = useRef<BufferedEvent[]>([]);
+    const processing = useRef(false);
+    const active = useRef(false);
+    const handler = useRef(eventHandler);
+    useEffect(() => { handler.current = eventHandler; }, [eventHandler]);
 
+    const clearEvents = useCallback(() => { queue.current = []; }, []);
+
+    const addEvent = useCallback((event: BufferedEvent) => {
+        if (!active.current || !event || event.data == null) return;
+        queue.current.push(event);
+        if (processing.current) return;
+        processing.current = true;
         try {
-            // Keep draining until queue is empty
-            // Handles bursts without spawning multiple processors
-            // eslint-disable-next-line no-constant-condition
-            while (true) {
-                const batch = queueRef.current;
-                if (!batch.length || destroyedRef.current) break;
-
-                // Take current batch and reset queue
-                queueRef.current = [];
-
-                // Optionally: sort by created_at if present
-                batch.sort((a, b) => {
-                    const ad = a.created_at ? new Date(a.created_at).getTime() : 0;
-                    const bd = b.created_at ? new Date(b.created_at).getTime() : 0;
-                    return ad - bd;
-                });
-
-                for (const event of batch) {
-                    if (destroyedRef.current) break;
-                    const { data } = event;
-                    try {
-                        if (typeof eventHandler === 'function') {
-                            eventHandler(data);
-                        }
-                    } catch (err) {
-                        console.error('Error in eventHandler:', err);
-                    }
+            while (active.current && queue.current.length) {
+                queue.current.sort((a, b) => (Date.parse(a.created_at ?? '') || 0) - (Date.parse(b.created_at ?? '') || 0));
+                const next = queue.current.shift();
+                try {
+                    handler.current(next.data);
+                } catch (error) {
+                    console.warn('Tracking event handler failed:', error);
                 }
             }
         } finally {
-            processingRef.current = false;
+            processing.current = false;
         }
-    }, [eventHandler]);
-
-    const addEvent = useCallback(
-        (event) => {
-            if (destroyedRef.current) return;
-
-            queueRef.current.push(event);
-
-            // Trigger processing immediately (next tick)
-            // If already processing, this is a no-op due to processingRef guard
-            processQueue();
-        },
-        [processQueue]
-    );
-
-    const clearEvents = useCallback(() => {
-        queueRef.current = [];
     }, []);
 
     useEffect(() => {
-        return () => {
-            destroyedRef.current = true;
-            queueRef.current = [];
-        };
-    }, []);
+        active.current = true;
+        return () => { active.current = false; clearEvents(); };
+    }, [clearEvents]);
 
     return { addEvent, clearEvents };
 };

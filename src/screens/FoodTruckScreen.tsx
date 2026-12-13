@@ -4,7 +4,7 @@ import { StyleSheet, Pressable, Platform, FlatList } from 'react-native';
 import MapView, { Polygon, Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps';
 import { XStack, YStack, Text, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faMapLocationDot, faTruck, faCircleInfo, faHome } from '@fortawesome/free-solid-svg-icons';
+import { faMapLocationDot, faCircleInfo, faHome } from '@fortawesome/free-solid-svg-icons';
 import { Vehicle } from '@fleetbase/sdk';
 import { getCoordinates, isPointInGeoJSONPolygon, formattedAddressFromPlace, makeCoordinatesFloat } from '../utils/location';
 import { storefrontConfig, isArray, isNone, hexToRGBA, handleNavigateNewLocation } from '../utils';
@@ -399,7 +399,7 @@ const FoodTruckScreen = () => {
                 <MapView
                     ref={mapRef}
                     provider={PROVIDER_DEFAULT}
-                    style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', zIndex: 1 }}
+                    style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%', zIndex: 1 }}
                     initialRegion={makeCoordinatesFloat(mapRegion)}
                     mapType={storefrontConfig('defaultMapType', 'standard')}
                     showsCompass={false}

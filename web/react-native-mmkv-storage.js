@@ -143,6 +143,13 @@ export function deserializeStoredValue(stored) {
 // second parameter, keeps every hook using the same key in sync, and treats
 // `defaultValue` as a fallback only, so callers may pass inline literals
 // without re-triggering reads on every render.
+/**
+ * @template T
+ * @param {string} key
+ * @param {MMKVStorage} storage
+ * @param {T} defaultValue
+ * @returns {[T, (value: import('react').SetStateAction<T>) => void]}
+ */
 function useMMKVStorage(key, storage, defaultValue) {
     const mmkv = useMemo(() => storage || new MMKVStorage(), [storage]);
     const defaultValueRef = useRef(defaultValue);

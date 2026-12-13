@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
-import { YStack, useTheme } from 'tamagui';
+import { YStack } from 'tamagui';
 import { restoreFleetbasePlace, getCoordinates, makeCoordinatesFloat } from '../utils/location';
 import { storefrontConfig } from '../utils';
 import LocationMarker from './LocationMarker';
@@ -50,7 +50,7 @@ const PlaceMapView = ({ place: _place, width = '100%', height = 200, markerSize 
             <YStack position='relative' overflow='hidden' borderRadius={borderRadius} width={width} height={height} {...props}>
                 <MapView
                     ref={mapRef}
-                    style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' }}
+                    style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%' }}
                     initialRegion={mapRegion}
                     onRegionChangeComplete={(region) => setMapRegion(region)}
                     scrollEnabled={false}

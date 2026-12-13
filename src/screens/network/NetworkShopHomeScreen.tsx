@@ -186,6 +186,7 @@ const NetworkShopHomeScreen = () => {
         let timer: ReturnType<typeof setTimeout> | null = null;
         const listeners: any[] = [];
         const reload = () => {
+            if (!live) return;
             if (timer) clearTimeout(timer);
             timer = setTimeout(loadOrders, 700);
         };
@@ -459,8 +460,8 @@ const NetworkShopHomeScreen = () => {
                 onClose={() => setLocationSheet(false)}
                 savedLocations={savedLocations}
                 current={currentLocation}
-                onSelect={(place: any) => {
-                    updateCurrentLocation(place);
+                onSelect={async (place: any) => {
+                    await updateCurrentLocation(place);
                     setLocationSheet(false);
                 }}
             />

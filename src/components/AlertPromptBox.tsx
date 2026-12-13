@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { View, Text, Button, YStack, XStack, useTheme } from 'tamagui';
+import { Text, Button, YStack, XStack, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faTriangleExclamation, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -10,6 +10,7 @@ interface AlertPromptBoxProps {
     promptTitle: string;
     onConfirm: () => void;
     confirmButtonText: string;
+    confirmAlertButtonText?: string;
     confirmTitle: string;
     confirmMessage: string;
     colorScheme: string;
@@ -47,7 +48,7 @@ const AlertPromptBox: React.FC<AlertPromptBoxProps> = ({
 
     return (
         <YStack
-            alignItems='start'
+            alignItems='flex-start'
             justifyContent='center'
             bg={`$${colorScheme}-900`}
             borderWidth={1}

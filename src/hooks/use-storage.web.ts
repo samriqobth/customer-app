@@ -1,12 +1,14 @@
 import { MMKVLoader, useMMKVStorage as useMMKV } from '../../web/react-native-mmkv-storage';
-import { useCallback } from 'react';
+import type { SetStateAction } from 'react';
 
 // Initialize MMKV storage once, ensuring it’s a singleton
 export const storage = new MMKVLoader().initialize();
 
 // Main `useStorage` hook function
-function useStorage<T>(key: string, defaultValue: T): [T, (value: T) => void] {
-    return useMMKV<T>(key, storage, defaultValue); // Uses useMMKVStorage to return [value, setter]
+function useStorage<T>(key: string, defaultValue: T): [T, (value: SetStateAction<T>) => void];
+function useStorage<T = undefined>(key: string): [T | undefined, (value: SetStateAction<T | undefined>) => void];
+function useStorage<T>(key: string, defaultValue?: T): [T | undefined, (value: SetStateAction<T | undefined>) => void] {
+    return useMMKV<T | undefined>(key, storage, defaultValue); // Uses useMMKVStorage to return [value, setter]
 }
 
 // Utility functions for direct access

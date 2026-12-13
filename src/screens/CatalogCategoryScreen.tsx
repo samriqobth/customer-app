@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeTabBarHeight as useBottomTabBarHeight } from '../hooks/use-safe-tab-bar-height';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { SafeAreaView } from 'react-native';
-import { Stack, Text, YStack, XStack, Spinner, useTheme } from 'tamagui';
+import { Text, YStack, XStack, useTheme } from 'tamagui';
 import { Portal } from '@gorhom/portal';
 import { FlatGrid } from 'react-native-super-grid';
 import { Product, FoodTruck } from '@fleetbase/storefront';

@@ -1,0 +1,138 @@
+# OSX
+#
+.DS_Store
+
+# Xcode
+#
+build/
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata
+*.xccheckout
+*.moved-aside
+DerivedData
+*.hmap
+*.ipa
+*.xcuserstate
+**/.xcode.env.local
+
+# Android/IntelliJ
+#
+build/
+.idea
+.gradle
+local.properties
+*.iml
+android/*.hprof
+android/app/build
+android/.kotlin
+android/app/release/*
+android/app/release
+android/*keystore
+android/**/*keystore
+
+# node.js
+#
+node_modules/
+npm-debug.log
+yarn-error.log
+.env
+.env.*
+
+# BUCK
+buck-out/
+\.buckd/
+*.keystore
+!debug.keystore
+.kotlin/
+
+# testing
+/coverage
+
+# Yarn
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# fastlane
+#
+# It is recommended to not store the screenshots in the git repo. Instead, use fastlane to re-generate the
+# screenshots whenever they are needed.
+# For more information about the recommended setup visit:
+# https://docs.fastlane.tools/best-practices/source-control/
+
+*/fastlane/report.xml
+*/fastlane/Preview.html
+*/fastlane/screenshots
+
+# Bundle artifact
+*.jsbundle
+
+# CocoaPods
+**/Pods/
+
+# react-native-config codegen
+ios/tmp.xcconfig
+ios/.xcode.env.local
+
+# Credentials/ Config
+#
+android/app/google-services.json
+
+# Storefront assets/configurations
+#
+storefront.config.js
+src/generated/
+env.dev.json
+.tamagui
+vendor
+
+# Web Build Stuff
+public/tamagui.css
+dist/
+
+# Only upload source inputs. EAS supplies the environment and service files.
+/.git
+.expo/
+.npmrc
+.netrc
+.env
+.env.*
+!.env.example
+/brand/
+credentials.json
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*.jks
+*.keystore
+!/android/app/debug.keystore
+*.p8
+*.p12
+*.pfx
+*.mobileprovision
+*.pem
+*.key
+*.apk
+*.aab
+*.sql
+*.sqlite*
+*.db
+*.tar*
+*.zip
+*.log
+.ssh/
+id_rsa*
+id_ed25519*
+eas-archive/
+!/.bundle/
+!/.bundle/config

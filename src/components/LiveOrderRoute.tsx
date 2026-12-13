@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { StyleSheet, Platform } from 'react-native';
-import { Text, YStack, XStack, useTheme, Stack } from 'tamagui';
+import { Text, YStack, useTheme } from 'tamagui';
 import { Driver, Vehicle } from '@fleetbase/sdk';
 import { FoodTruck } from '@fleetbase/storefront';
-import { restoreFleetbasePlace, getCoordinates, makeCoordinatesFloat, createFauxPlace } from '../utils/location';
+import { restoreFleetbasePlace, createFauxPlace } from '../utils/location';
+import { readPlaceCoordinates } from '../network/map';
 import { config, storefrontConfig, getFoodTruckById, isArray, isObject } from '../utils';
 import MapView, { PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps';
 import RouteDirections from './map/RouteDirections';
@@ -30,18 +31,10 @@ const calculateOffset = (zoomLevel) => {
     return { x: baseOffsetX * zoomFactor, y: baseOffsetY * zoomFactor };
 };
 
-// Safe coordinate extractor
+// A route must not target the default map centre when the place is unknown.
 const toCoords = (place) => {
-    if (!place) return null;
-    try {
-        const [lat, lng] = getCoordinates(place);
-        const fLat = parseFloat(lat);
-        const fLng = parseFloat(lng);
-        if (Number.isFinite(fLat) && Number.isFinite(fLng)) {
-            return { latitude: fLat, longitude: fLng };
-        }
-    } catch {}
-    return null;
+    const pair = readPlaceCoordinates(place);
+    return pair ? { latitude: pair[0], longitude: pair[1] } : null;
 };
 
 const DEFAULT_REGION = {
@@ -321,13 +314,15 @@ const LiveOrderRoute = ({ children, order, zoom = 1, width = '100%', height = '1
 
             <MapView
                 ref={mapRef}
-                style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' }}
+                style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%' }}
                 initialRegion={mapInitialRegion}
-                onRegionChangeComplete={handleRegionChangeComplete}
                 mapType={storefrontConfig('defaultMapType', 'standard')}
                 showsCompass={false}
                 onRegionChange={startBearingPoll}
-                onRegionChangeComplete={stopBearingPoll}
+                onRegionChangeComplete={(region) => {
+                    stopBearingPoll();
+                    handleRegionChangeComplete(region);
+                }}
                 // The part of the map covered by content below it (e.g. a sheet).
                 mapPadding={{ top: 0, right: 0, bottom: bottomInset, left: 0 }}
                 {...mapViewProps}
@@ -382,7 +377,7 @@ const LiveOrderRoute = ({ children, order, zoom = 1, width = '100%', height = '1
             </MapView>
 
             {/* Overlay slot */}
-            <YStack position='absolute' style={{ ...StyleSheet.absoluteFillObject }}>
+            <YStack position='absolute' style={{ ...StyleSheet.absoluteFill }}>
                 {children}
             </YStack>
         </YStack>

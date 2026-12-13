@@ -1,3 +1,5 @@
+import { parseCoordinatePair } from '../network/map';
+
 /**
  * The checkout's delivery route preview: each store in the cart joined to the delivery
  * address by a dashed arc. The arc is drawn, not looked up, so checkout makes no extra
@@ -12,11 +14,9 @@ const EARTH_RADIUS_M = 6371000;
 
 /** A usable map point from [latitude, longitude], or null for missing or out-of-range values. */
 export function toLatLng(coordinates: unknown): LatLng | null {
-    if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
-    const latitude = Number(coordinates[0]);
-    const longitude = Number(coordinates[1]);
-    const valid = Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 && !(latitude === 0 && longitude === 0);
-    return valid ? { latitude, longitude } : null;
+    if (!Array.isArray(coordinates)) return null;
+    const pair = parseCoordinatePair(coordinates[0], coordinates[1]);
+    return pair ? { latitude: pair[0], longitude: pair[1] } : null;
 }
 
 /** Straight-line distance in metres. */

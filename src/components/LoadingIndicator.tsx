@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { BlurView } from '@react-native-community/blur';
-import { Spinner, YStack, Text, useTheme } from 'tamagui';
+import { Spinner, YStack, Text } from 'tamagui';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const LoadingIndicator = ({ isLoading = false, loadingMessage, spinnerSize = 'large', space = '$4', theme = 'basic', wrapperStyle = {}, wrapperProps = {} }) => {
@@ -22,7 +22,7 @@ const LoadingIndicator = ({ isLoading = false, loadingMessage, spinnerSize = 'la
     return (
         <YStack space={space} alignItems='center' justifyContent='center' style={wrapperStyle} {...wrapperProps}>
             {theme === 'glass' && (
-                <BlurView style={StyleSheet.absoluteFillObject} blurType='light' blurAmount={10} borderRadius={10} reducedTransparencyFallbackColor='rgba(255, 255, 255, 0.8)' />
+                <BlurView style={StyleSheet.absoluteFill} blurType='light' blurAmount={10} borderRadius={10} reducedTransparencyFallbackColor='rgba(255, 255, 255, 0.8)' />
             )}
             <Spinner size={spinnerSize} color='$color' />
             <Text fontSize={15} color='$color'>

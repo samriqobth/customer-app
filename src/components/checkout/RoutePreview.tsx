@@ -4,7 +4,7 @@ import MapView, { Marker, Polyline } from 'react-native-maps';
 import { YStack, useTheme } from 'tamagui';
 import { useLanguage } from '../../contexts/LanguageContext';
 import useStorefront from '../../hooks/use-storefront';
-import { getCoordinates } from '../../utils/location';
+import { readPlaceCoordinates } from '../../network/map';
 import { storefrontConfig } from '../../utils';
 import { arcPoints, initials, regionFor, straightDistance, toLatLng, type LatLng } from '../../commerce/route-preview';
 import { UIText, elevation, formatDistance, radius } from '../../ui';
@@ -31,9 +31,7 @@ function useOrigins(stores: RouteStore[]): Origin[] {
             stores.map(async (store): Promise<Origin | null> => {
                 try {
                     const json: any = await adapter.get(`locations/${store.storeLocationId}`, { store: store.storeId });
-                    const coordinates = json?.place?.location?.coordinates;
-                    // GeoJSON is [longitude, latitude].
-                    const point = Array.isArray(coordinates) ? toLatLng([coordinates[1], coordinates[0]]) : null;
+                    const point = toLatLng(readPlaceCoordinates(json?.place));
                     return point ? { key: store.storeLocationId, name: store.name, point } : null;
                 } catch {
                     return null;
@@ -61,7 +59,7 @@ export function RoutePreview({ stores, destination, unavailable = false, onPress
     const { t } = useLanguage();
     const theme = useTheme();
     const origins = useOrigins(stores);
-    const target = useMemo(() => toLatLng(destination ? getCoordinates(destination) : null), [destination]);
+    const target = useMemo(() => toLatLng(readPlaceCoordinates(destination)), [destination]);
     // Frame the arcs too, so their bow stays inside the strip.
     const region = useMemo(() => (target && origins.length ? regionFor([target, ...origins.flatMap((origin) => arcPoints(origin.point, target))]) : null), [target, origins]);
 

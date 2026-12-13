@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native';
-import { Text, YStack, XStack, Separator, useTheme } from 'tamagui';
-import { formattedAddressFromPlace, formatAddressSecondaryIdentifier, restoreFleetbasePlace } from '../utils/location';
+import { Text, YStack, XStack, useTheme } from 'tamagui';
+import { formattedAddressFromPlace, restoreFleetbasePlace } from '../utils/location';
 import PlaceMapView from './PlaceMapView';
 
 const PlaceCard = ({ place, name, headerComponent, footerComponent, mapViewHeight = 90, mapViewWidth = 100, ...props }) => {

@@ -23,6 +23,39 @@ export function isValidCoordinate(point: Partial<LatLng> | null | undefined): po
     );
 }
 
+/** Parse real coordinate values, never coercing null, booleans or blank strings to zero. */
+export function parseCoordinatePair(latitudeValue: unknown, longitudeValue: unknown): [number, number] | null {
+    const number = (value: unknown) => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN;
+    const latitude = number(latitudeValue);
+    const longitude = number(longitudeValue);
+    return isValidCoordinate({ latitude, longitude }) ? [latitude, longitude] : null;
+}
+
+/**
+ * Read a Fleetbase place, SDK resource, GeoJSON Point or the app's [lat,lng] pair.
+ * The platform's Point is [lng,lat]; ordinary app pairs are [lat,lng].
+ * No location is invented when the input is absent or invalid.
+ */
+export function readPlaceCoordinates(value: unknown): [number, number] | null {
+    const seen = new Set<object>();
+    const read = (input: unknown): [number, number] | null => {
+        if (Array.isArray(input)) return parseCoordinatePair(input[0], input[1]);
+        if (!input || typeof input !== 'object' || seen.has(input)) return null;
+        seen.add(input);
+        const entry = Object.fromEntries(Object.entries(input));
+        const getter = 'getAttribute' in input ? input.getAttribute : null;
+        const getAttribute = (key: string): unknown => typeof getter === 'function' ? getter.call(input, key) : entry[key];
+        if (entry.type === 'Point') {
+            const coordinates = entry.coordinates;
+            return Array.isArray(coordinates) ? parseCoordinatePair(coordinates[1], coordinates[0]) : null;
+        }
+        const location = getAttribute('location');
+        return read(location) ?? read(getAttribute('place')) ?? read(getAttribute('vehicle'))
+            ?? read(entry.attributes) ?? parseCoordinatePair(getAttribute('latitude'), getAttribute('longitude'));
+    };
+    return read(value);
+}
+
 /**
  * The first region to show: around the customer when their location is known (with the
  * nearest stores in view), otherwise fitted to every store, otherwise null.

@@ -8,7 +8,7 @@ import { useAuth } from './AuthContext';
 const getClientTag = () => {
     try {
         return `storefront-app/${DeviceInfo.getVersion()}`;
-    } catch (_) {
+    } catch {
         return 'storefront-app';
     }
 };
@@ -141,13 +141,8 @@ export const SocketClusterProvider = ({ children }) => {
             try {
                 const channel = socket.subscribe(channelName);
                 authRef.current?.track(channelName);
-                if (channel.isSubscribed()) {
-                    console.log(`Already subscribed to channel "${channelName}".`);
-                    return channel;
-                }
-
-                await channel.listener('subscribe').once();
-                console.log(`Subscribed to channel "${channelName}".`);
+                // The consumer must be cancellable while the server is offline or authenticating.
+                // SocketCluster handles pending subscriptions and reconnects itself.
                 return channel;
             } catch (err) {
                 console.error(`Failed to subscribe to channel "${channelName}":`, err);

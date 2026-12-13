@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { FlatList, TextInput, Keyboard, Platform } from 'react-native';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Keyboard, Platform } from 'react-native';
 import { countries, getEmojiFlag } from 'countries-list';
 import BottomSheet, { BottomSheetView, BottomSheetFlatList, BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { useTheme, View, Text, Button, XStack, YStack, Input } from 'tamagui';
+import { useTheme, Text, Button, XStack, YStack, Input } from 'tamagui';
 import { Portal } from '@gorhom/portal';
-import { getCountryByPhoneCode, getCountryByISO2, parsePhoneNumber, debounce, storefrontConfig } from '../utils';
+import { getCountryByISO2, parsePhoneNumber, storefrontConfig } from '../utils';
 import useAppTheme from '../hooks/use-app-theme';
 import { getLocales } from 'react-native-localize';
 import { useLanguage } from '../contexts/LanguageContext';

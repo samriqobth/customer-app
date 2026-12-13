@@ -1,15 +1,12 @@
-import { createStaticNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faHome, faMagnifyingGlass, faMap, faShoppingCart, faUser, faTruck } from '@fortawesome/free-solid-svg-icons';
 import { Text, XStack } from 'tamagui';
-import { storefrontConfig, get, config, toArray } from '../utils';
-import { configCase, uppercase } from '../utils/format';
+import { storefrontConfig, config, toArray } from '../utils';
+import { configCase } from '../utils/format';
 import { useIsNotAuthenticated, useIsAuthenticated } from '../contexts/AuthContext';
-import { useLanguage } from '../contexts/LanguageContext';
 import { StoreHome, StoreSearch, StoreMap, StoreCategory, StoreCatalog, StoreInfo } from './stacks/StoreStack';
-import { PortalHost } from '@gorhom/portal';
 import LocationStack from './stacks/LocationStack';
 import CheckoutStack from './stacks/CheckoutStack';
 import OrderStack, { OrderModal } from './stacks/OrderStack';
@@ -20,15 +17,12 @@ import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 import AddPhoneScreen from '../screens/auth/AddPhoneScreen';
 import StripeCustomerScreen from '../screens/StripeCustomerScreen';
 import EditAccountPropertyScreen from '../screens/EditAccountPropertyScreen';
-import CartButton from '../components/CartButton';
-import LocationPicker from '../components/LocationPicker';
 import useCart from '../hooks/use-cart';
 import StoreLayout from '../layouts/StoreLayout';
-import { translate } from '../utils/localize';
 import { screenSlot } from '../extensions';
 import { customNavigation } from '../extensions/build-navigation';
 import { CustomTabIcon, CustomTabLabel, createCustomTabStack, orderTabs, tabsFor, withCustomRoutes } from '../extensions/navigation';
-import { TabBar } from '../ui';
+import { StoreTabBar } from './StoreTabBar';
 import { totalCartQuantity } from '../network/network-runtime';
 import { getBuildBranding } from '../branding/build-branding';
 import { TAB_ICON_MAP } from './tab-icons';
@@ -44,16 +38,6 @@ const importedIconsMap = {
     faUser,
     faTruck,
 };
-
-function getTabConfig(name, key, defaultValue = null) {
-    const tabs = storefrontConfig('tabs');
-    const tab = tabs.find(({ name: tabName }) => name === tabName);
-    if (tab) {
-        return get(tab, key, defaultValue);
-    }
-
-    return defaultValue;
-}
 
 const FOOD_TRUCKS_HOME = storefrontConfig('homeScreen') === 'foodTrucks';
 
@@ -77,62 +61,26 @@ function initialTab(): string | undefined {
     return tabs.includes(configured) ? configured : tabs[0];
 }
 
-function createTabScreens(optionsCallbacks = {}) {
+function createTabScreens() {
     const tabs = homeTabs();
     const screens = {
         StoreHomeTab: {
             screen: StoreHomeTab,
-            options: () => {
-                const { t, locale } = useLanguage();
-                return {
-                    tabBarLabel: FOOD_TRUCKS_HOME ? config(`STORE_FOOD_TRUCK_TAB_LABEL_${uppercase(locale)}`, t('tabs.Trucks')) : config(`STORE_HOME_TAB_LABEL_${uppercase(locale)}`, t('tabs.Home')),
-                };
-            },
         },
         StoreSearchTab: {
             screen: StoreSearchTab,
-            options: () => {
-                const { t, locale } = useLanguage();
-                return {
-                    tabBarLabel: config(`STORE_SEARCH_TAB_LABEL_${uppercase(locale)}`, t('tabs.Search')),
-                };
-            },
         },
         StoreMapTab: {
             screen: StoreMapTab,
-            options: () => {
-                const { t, locale } = useLanguage();
-                return {
-                    tabBarLabel: config(`STORE_MAP_TAB_LABEL_${uppercase(locale)}`, t('tabs.Map')),
-                };
-            },
         },
         StoreCartTab: {
             screen: StoreCartTab,
-            options: () => {
-                const { t, locale } = useLanguage();
-                return {
-                    tabBarLabel: config(`STORE_CART_TAB_LABEL_${uppercase(locale)}`, t('tabs.Cart')),
-                };
-            },
         },
         StoreProfileTab: {
             screen: StoreProfileTab,
-            options: () => {
-                const { t, locale } = useLanguage();
-                return {
-                    tabBarLabel: config(`STORE_PROFILE_TAB_LABEL_${uppercase(locale)}`, t('tabs.Profile')),
-                };
-            },
         },
         StoreFoodTruckTab: {
             screen: StoreFoodTruckTab,
-            options: () => {
-                const { t, locale } = useLanguage();
-                return {
-                    tabBarLabel: config(`STORE_FOOD_TRUCK_TAB_LABEL_${uppercase(locale)}`, t('tabs.Trucks')),
-                };
-            },
         },
     };
 
@@ -153,16 +101,7 @@ function createTabScreens(optionsCallbacks = {}) {
         const tab = tabs[i];
         // A listed tab that isn't registered (e.g. a custom tab missing from the extensions) is skipped.
         if (tab && screens[tab]) {
-            const label = TAB_OVERRIDES[tab]?.label;
-            screenTabs[tab] = label
-                ? {
-                      ...screens[tab],
-                      options: () => {
-                          const { t } = useLanguage();
-                          return { tabBarLabel: t(label, { defaultValue: label }) };
-                      },
-                  }
-                : screens[tab];
+            screenTabs[tab] = screens[tab];
         }
     }
 
@@ -383,7 +322,7 @@ export const StoreProfileTab = createNativeStackNavigator({
                 },
                 EditAccountProperty: {
                     screen: EditAccountPropertyScreen,
-                    options: ({ route, navigation }) => {
+                    options: () => {
                         return {
                             headerShown: false,
                         };
@@ -391,7 +330,7 @@ export const StoreProfileTab = createNativeStackNavigator({
                 },
                 DeleteAccount: {
                     screen: DeleteAccountScreen,
-                    options: ({ route, navigation }) => {
+                    options: () => {
                         return {
                             headerShown: false,
                         };
@@ -399,7 +338,7 @@ export const StoreProfileTab = createNativeStackNavigator({
                 },
                 DeleteAccountVerify: {
                     screen: DeleteAccountVerifyScreen,
-                    options: ({ route, navigation }) => {
+                    options: () => {
                         return {
                             headerShown: false,
                         };
@@ -513,7 +452,7 @@ const StoreTabIcon = ({ routeName, color, focused }: { routeName: string; color:
 const StoreNavigator = createBottomTabNavigator({
     layout: StoreLayout,
     initialRouteName: initialTab(),
-    tabBar: (props: any) => <TabBar {...props} />,
+    tabBar: (props) => <StoreTabBar {...props} foodTrucksHome={FOOD_TRUCKS_HOME} overrides={TAB_OVERRIDES} />,
     screenOptions: ({ route }: any) => ({
         headerShown: false,
         tabBarIcon: ({ color, focused }: any) => <StoreTabIcon routeName={route.name} color={color} focused={focused} />,

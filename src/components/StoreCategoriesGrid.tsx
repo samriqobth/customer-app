@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable } from 'react-native';
-import { YStack, XStack, Text } from 'tamagui';
+import { YStack, Text } from 'tamagui';
 import { SimpleGrid } from 'react-native-super-grid';
 import FastImage from 'react-native-fast-image';
 

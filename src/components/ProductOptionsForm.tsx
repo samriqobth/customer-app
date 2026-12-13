@@ -1,20 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Text, YStack, XStack, Label, RadioGroup, Checkbox, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faTimes, faAsterisk, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faAsterisk, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '../contexts/LanguageContext';
 import { formatCurrency } from '../utils/format';
 import { isEmpty } from '../utils';
-import {
-    createAddonSelectionDefaults,
-    selectAddon,
-    isAddonSelected,
-    createVariationSelectionDefaults,
-    selectVariant,
-    getVariantOptionById,
-    isVariantSelected,
-    getSelectedVariantId,
-} from '../utils/product';
+import { createAddonSelectionDefaults, selectAddon, isAddonSelected, createVariationSelectionDefaults, selectVariant, getVariantOptionById, getSelectedVariantId } from '../utils/product';
 import Spacer from './Spacer';
 
 function hasPrice(price) {

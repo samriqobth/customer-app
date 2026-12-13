@@ -5,7 +5,9 @@ import { DEFAULT_BRANDING } from './defaults';
 import { PRESET_COLORS } from './presets';
 import type { ColorPreset, ColorScheme, SemanticColorKey, SemanticColors } from './presets';
 import { BRANDING_SCHEMA_VERSION, BRANDING_SECTIONS } from './schema';
-import type { AssetReference, BrandingConfig, BrandingScreens, BrandingSection, FontFamily, StoreHeaderOptions, TAB_ICONS } from './schema';
+import type { AssetReference, BrandingConfig, BrandingScreens, BrandingSection, StoreHeaderOptions, TAB_ICONS } from './schema';
+import { resolveTypographyInputs } from './typography';
+import type { TypographyInput } from './typography';
 
 export type BrandingSource = {
     /** Label used in issues, e.g. `defaults`, `legacy-env`, `storefront.brand.ts`, `remote`. */
@@ -43,7 +45,7 @@ export type ResolvedBranding = {
         foodTrucksView: 'map' | 'list';
         tabs: Record<string, { icon?: (typeof TAB_ICONS)[number]; label?: string }>;
     };
-    typography: { body?: FontFamily; heading?: FontFamily; scale: number };
+    typography: TypographyInput;
     screens: BrandingScreens;
 };
 
@@ -217,7 +219,9 @@ export function resolveBranding(sources: BrandingSource[]): { branding: Resolved
         assets: merged.assets,
         boot: merged.boot,
         navigation: merged.navigation,
-        typography: merged.typography,
+        // The resolved contract must expose complete font families even in the
+        // non-strict app tsconfig. Reuse the validated build-time representation.
+        typography: resolveTypographyInputs([{ schemaVersion: BRANDING_SCHEMA_VERSION, typography: merged.typography }]),
         screens: merged.screens,
     };
     return { branding, issues };

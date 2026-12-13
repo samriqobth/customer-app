@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useRef, useMemo, forwardRef, useImperativeHandle, useCallback } from 'react';
+import React, { useRef, useMemo, forwardRef, useImperativeHandle, useCallback } from 'react';
 import { Pressable, StyleSheet, Linking, Platform } from 'react-native';
-import { Image, Text, YStack, XStack, Separator, useTheme, Button } from 'tamagui';
+import { Image, Text, YStack, XStack, useTheme, Button } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faChevronRight, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import { toast } from '../utils/toast';
 import { useNavigation } from '@react-navigation/native';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -10,7 +10,7 @@ import BottomSheet, { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FastImage from 'react-native-fast-image';
 import { Portal } from '@gorhom/portal';
-import { isArray, later } from '../utils';
+import { isArray } from '../utils';
 import { isDesktopBrowser } from '../utils/web-device';
 
 export interface Bank {

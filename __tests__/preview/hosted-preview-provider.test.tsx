@@ -31,7 +31,7 @@ jest.mock('../../src/preview/host', () => ({
 
 import { BrandingProvider, useBranding } from '../../src/branding/BrandingProvider';
 
-(global as any).IS_REACT_ACT_ENVIRONMENT = true;
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 function render() {
     const ref: { current: ReturnType<typeof useBranding> | null } = { current: null };

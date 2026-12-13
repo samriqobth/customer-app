@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import Fleetbase from '@fleetbase/sdk';
 import Config from '../env';
-import { getString } from './use-storage';
 import { useLanguage } from '../contexts/LanguageContext';
 import { withHeaders } from '../commerce/http';
 
@@ -23,19 +22,12 @@ const useFleetbase = () => {
     }, [fleetbase]);
 
     useEffect(() => {
-        const authToken = getString('_customer_token');
-
-        // Build headers object with locale and auth
+        // AuthProvider owns session headers; language updates never change them.
         const headers: Record<string, string> = {
             'Accept-Language': locale || 'en',
         };
 
-        if (authToken) {
-            headers['Customer-Token'] = authToken;
-        }
-
-        const configuredAdapter = withHeaders(adapter, headers);
-        instance.setAdapter(configuredAdapter);
+        withHeaders(adapter, headers);
 
         try {
             setFleetbase(instance);

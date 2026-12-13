@@ -5,18 +5,19 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
 import { isArray } from '../utils';
 import useStorefrontData from '../hooks/use-storefront-data';
+import { getScopedStorageKey } from '../network/network-runtime';
 import ProductCard from './ProductCard';
 import useStorefrontInfo from '../hooks/use-storefront-info';
 import { useStorefrontRuntime } from '../contexts/StorefrontRuntimeContext';
 
 const CategoryProductSlider = ({ category, style = {}, onPressCategory }) => {
     const theme = useTheme();
-    const { store, mode } = useStorefrontInfo();
+    const { store, mode, ownerInfo } = useStorefrontInfo();
     const { getSelectedStoreLocation } = useStorefrontRuntime();
     const storeLocation = getSelectedStoreLocation(store?.id);
     const { data: products, loading: isLoadingProducts } = useStorefrontData((storefront) => storefront.products.query({ category: category.id, ...(mode === 'network' && store ? { store: store.id } : {}) }), {
         defaultValue: [],
-        persistKey: `${store?.id || 'store'}_${category.id}_products`,
+        persistKey: ownerInfo?.id && category?.id ? getScopedStorageKey(ownerInfo.id, `products:${category.id}`, store?.id) : null,
         dependencies: [mode, store?.id, category.id],
     });
 
@@ -26,13 +27,10 @@ const CategoryProductSlider = ({ category, style = {}, onPressCategory }) => {
         }
     };
 
-    if (isArray(products) && products.length === 0) {
-        style.height = 0;
-        style.opacity = 0;
-    }
+    const sliderStyle = isArray(products) && products.length === 0 ? { ...style, height: 0, opacity: 0 } : style;
 
     return (
-        <YStack space='$3' style={style}>
+        <YStack space='$3' style={sliderStyle}>
             <XStack justifyContent='space-between' px='$4'>
                 <XStack space='$4' alignItems='center'>
                     <Pressable onPress={handleCategoryPress} hitSlop={20} style={({ pressed }) => [{ opacity: pressed ? 0.5 : 1.0, scale: pressed ? 0.8 : 1.0 }]}>

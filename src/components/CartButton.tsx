@@ -37,7 +37,7 @@ const CartButton = ({ iconSize = 18, textSize = 14, blur = false, style, text, o
                 </XStack>
                 {blur && Platform.OS === 'ios' && (
                     <BlurView
-                        style={StyleSheet.absoluteFillObject}
+                        style={StyleSheet.absoluteFill}
                         blurType={isDarkMode ? 'dark' : 'light'}
                         blurAmount={10}
                         borderRadius={20}

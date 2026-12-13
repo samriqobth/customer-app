@@ -1,14 +1,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useStripe, initStripe } from '@stripe/stripe-react-native';
 import { useAuth } from '../contexts/AuthContext';
-import { getServiceQuote } from '../utils/checkout';
+import useDeliveryQuote from './use-delivery-quote';
 import { getCartOriginIds, getCartQuoteOrigin } from '../network/network-runtime';
 import { numbersOnly } from '../utils/format';
-import { percentage, calculateTip } from '../utils/math';
-import { getCoordinates } from '../utils/location';
+import { calculateTip } from '../utils/math';
 import { config, storefrontConfig, get } from '../utils';
 import { toast } from '../utils/toast';
-import { addOrderToHistoryCache, markOrderHistoryDirty } from '../utils/order-history-cache';
+import { addOrderToHistoryCache } from '../utils/order-history-cache';
 import { captureErrorMessage, captureWithRetry, pendingCaptureFor, unavailableItemsFromError, type PendingCapture, type UnavailableItem } from '../commerce/checkout-capture';
 import useStorefront from '../hooks/use-storefront';
 import useCart from '../hooks/use-cart';
@@ -38,8 +37,6 @@ export default function useStripeCheckout({ onOrderComplete }) {
         deliveryTip: 0,
         pickup: storefrontConfig('prioritizePickup') ? 1 : 0,
     });
-    const [serviceQuote, setServiceQuote] = useState(null);
-    const [isServiceQuoteUnavailable, setIsServiceQuoteUnavailable] = useState(false);
     // Cart lines the server says can no longer be ordered (product or food truck gone), or null.
     const [unavailableItems, setUnavailableItems] = useState<UnavailableItem[] | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -52,13 +49,32 @@ export default function useStripeCheckout({ onOrderComplete }) {
     const [setupIntentClientSecret, setSetupIntentClientSecret] = useState(null);
     const [orderNotes, setOrderNotes] = useStorage(`${customer?.id ?? 'anon'}_order_notes`, '');
     const [error, setError] = useState(null);
-    const cartContentsString = JSON.stringify(cart.contents() || []);
+    const cartContentsString = JSON.stringify(cart?.contents() || []);
 
-    // A changed cart gets a fresh check: items named unavailable before may be gone now.
-    useEffect(() => {
-        setUnavailableItems(null);
-    }, [cartContentsString]);
-    const subtotal = cart.subtotal();
+    const storeLocationIds = useMemo(() => getCartOriginIds(cart), [cart, cartContentsString]);
+    const storeLocationId = storeLocationIds[0] || null;
+    const quoteOrigin = useMemo(() => getCartQuoteOrigin(cart), [cart, cartContentsString]);
+
+    const foodTruckId = useMemo(() => {
+        if (!cart?.contents || typeof cart.contents !== 'function') return null;
+
+        const foodTruckIds = cart.contents().map((item) => item.food_truck_id).filter((id): id is string => typeof id === 'string' && id.length > 0);
+        const uniqueFoodTruckIds = [...new Set(foodTruckIds)];
+
+        return uniqueFoodTruckIds[0] || null;
+    }, [cart, cartContentsString]);
+
+    const { serviceQuote, serviceQuoteAmount, isServiceQuoteUnavailable } = useDeliveryQuote({
+        cartId: cart?.id ?? null,
+        cartContents: cartContentsString,
+        customerId: customer?.id ?? null,
+        origin: quoteOrigin ?? currentStoreLocation?.id ?? null,
+        location: deliveryLocation,
+        pickup: Boolean(checkoutOptions.pickup),
+        setUnavailableItems,
+    });
+
+    const subtotal = cart?.subtotal() ?? 0;
     const totalAmount = useMemo(() => {
         const lineItems = computeLineItems();
         const totalItem = lineItems.find((item) => item.name === t('lineItems.total'));
@@ -101,7 +117,7 @@ export default function useStripeCheckout({ onOrderComplete }) {
             if (serviceQuote) {
                 baseItems.push({
                     name: t('lineItems.serviceFee'),
-                    value: serviceQuote.getAttribute('amount'),
+                    value: serviceQuoteAmount,
                 });
             } else if (isServiceQuoteUnavailable) {
                 baseItems.push({
@@ -128,18 +144,7 @@ export default function useStripeCheckout({ onOrderComplete }) {
 
     const lineItems = useMemo(() => computeLineItems(), [checkoutOptions, subtotal, serviceQuote, isServiceQuoteUnavailable, unavailableItems]);
 
-    const storeLocationIds = useMemo(() => getCartOriginIds(cart), [cartContentsString]);
-    const storeLocationId = storeLocationIds[0] || null;
-    const quoteOrigin = useMemo(() => getCartQuoteOrigin(cart), [cartContentsString]);
 
-    const foodTruckId = useMemo(() => {
-        if (!cart?.contents || typeof cart.contents !== 'function') return null;
-
-        const foodTruckIds = cart.contents().map((item) => item.food_truck_id);
-        const uniqueFoodTruckIds = [...new Set(foodTruckIds)];
-
-        return uniqueFoodTruckIds[0] || null;
-    }, [cartContentsString]);
 
     const setTipOptions = useCallback((newOptions) => {
         setCheckoutOptions((prev) => ({ ...prev, ...newOptions }));
@@ -150,9 +155,7 @@ export default function useStripeCheckout({ onOrderComplete }) {
     }, []);
 
     const handleDeliveryLocationChange = useCallback(
-        (newLocation) => {
-            updateDefaultLocation(newLocation);
-        },
+        (newLocation) => updateDefaultLocation(newLocation),
         [updateDefaultLocation]
     );
 
@@ -435,40 +438,7 @@ export default function useStripeCheckout({ onOrderComplete }) {
         [customer, cart, updateCart, storefront, serviceQuote, paymentMethod, checkoutOptions, confirmPayment, confirmPaymentSheetPayment, pendingCapture, finishPendingOrder]
     );
 
-    // Fetch service quote whenever location or cart contents change
-    useEffect(() => {
-        // No address yet (e.g. just signed in from checkout): nothing to quote until one is chosen.
-        if (!cart || checkoutOptions.pickup || !deliveryLocation) {
-            return;
-        }
 
-        let destination = deliveryLocation.isSaved ? deliveryLocation : getCoordinates(deliveryLocation);
-        let isMounted = true;
-        const fetchServiceQuote = async () => {
-            setServiceQuote(null);
-            // A new address or cart gets a fresh try; an earlier failure shouldn't stick.
-            setIsServiceQuoteUnavailable(false);
-            setUnavailableItems(null);
-            try {
-                const quote = await getServiceQuote(quoteOrigin ?? currentStoreLocation, destination, cart);
-                if (isMounted) {
-                    setServiceQuote(quote);
-                }
-            } catch (error) {
-                if (isMounted) {
-                    setIsServiceQuoteUnavailable(true);
-                    setUnavailableItems(unavailableItemsFromError(error));
-                }
-                console.warn('Error fetching service quote:', error);
-            }
-        };
-
-        fetchServiceQuote();
-
-        return () => {
-            isMounted = false;
-        };
-    }, [cartContentsString, checkoutOptions?.pickup, deliveryLocation?.id, quoteOrigin]);
 
     useEffect(() => {
         if (stripeInitialized === false) {

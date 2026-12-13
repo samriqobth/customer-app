@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { Text, YStack, XStack, useTheme } from 'tamagui';
+import React, { useState, useEffect, useRef } from 'react';
+import { StyleSheet } from 'react-native';
+import { YStack, useTheme } from 'tamagui';
 import { restoreFleetbasePlace, getCoordinates, makeCoordinatesFloat } from '../utils/location';
 import { config, storefrontConfig } from '../utils';
 import MapView from 'react-native-maps';
@@ -95,7 +95,7 @@ const LivePickupRoute = ({ children, order, zoom = 1, width = '100%', height = '
             <LoadingOverlay visible={isLoadingCurrentLocation} />
             <MapView
                 ref={mapRef}
-                style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' }}
+                style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%' }}
                 initialRegion={mapRegion}
                 onRegionChangeComplete={handleRegionChangeComplete}
                 mapType={storefrontConfig('defaultMapType', 'standard')}
@@ -122,7 +122,7 @@ const LivePickupRoute = ({ children, order, zoom = 1, width = '100%', height = '
                 )}
             </MapView>
 
-            <YStack position='absolute' style={{ ...StyleSheet.absoluteFillObject }}>
+            <YStack position='absolute' style={{ ...StyleSheet.absoluteFill }}>
                 {children}
             </YStack>
         </YStack>

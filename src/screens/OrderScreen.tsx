@@ -285,6 +285,7 @@ const OrderScreen = ({ route }: any) => {
         if (listenerRef.current) return;
         let stopped = false;
         listen(`order.${order.id}`, (event: any) => {
+            if (stopped) return;
             // A store edit: say what changed, and the order list is out of date too.
             const change = parseOrderChanged(event);
             if (change) {
@@ -294,7 +295,8 @@ const OrderScreen = ({ route }: any) => {
             scheduleReload();
         })
             .then((listener: any) => {
-                if (!stopped && listener) listenerRef.current = listener;
+                if (stopped) listener?.stop?.();
+                else if (listener) listenerRef.current = listener;
             })
             .catch((e: any) => console.error('Socket listen error:', e));
         return () => {

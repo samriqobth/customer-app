@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import useCurrentLocation from './use-current-location';
-import { getCoordinates } from '../utils/location';
-import { isValidCoordinate, type LatLng } from '../network/map';
+import { readPlaceCoordinates, type LatLng } from '../network/map';
 
 /**
  * The customer's current location as `[latitude, longitude]` (the store API's `location`
@@ -10,9 +9,8 @@ import { isValidCoordinate, type LatLng } from '../network/map';
  */
 export default function useCustomerCoordinates(): { coordinates: [number, number] | null; point: LatLng | null } {
     const { currentLocation } = useCurrentLocation();
-    const [latitude, longitude] = currentLocation ? getCoordinates(currentLocation).map(Number) : [Number.NaN, Number.NaN];
-    const valid = isValidCoordinate({ latitude, longitude });
-    const key = valid ? `${latitude},${longitude}` : null;
+    const coordinates = readPlaceCoordinates(currentLocation);
+    const key = coordinates ? coordinates.join(',') : null;
 
     return useMemo(() => {
         if (!key) return { coordinates: null, point: null };

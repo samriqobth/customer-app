@@ -87,11 +87,11 @@ const OrderChatScreen = ({ route }: any) => {
         let listener: any = null;
         let stopped = false;
         listen(chat.channel, (event: any) => {
-            if (String(event?.event ?? '').startsWith('chat_')) refresh();
+            if (!stopped && String(event?.event ?? '').startsWith('chat_')) refresh();
         }).then((subscription: any) => {
             if (stopped) subscription?.stop?.();
             else listener = subscription;
-        });
+        }).catch(() => console.warn('Unable to subscribe to chat updates'));
         return () => {
             stopped = true;
             listener?.stop?.();

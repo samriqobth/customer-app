@@ -52,7 +52,7 @@ export function get(target, path, defaultValue = null) {
     }
 
     if (isFunction) {
-        return HelperUtil.getResolved(object, path);
+        return invokeAndGet(target, path, defaultValue);
     }
 }
 
@@ -471,55 +471,7 @@ export function toBoolean(value) {
     }
 }
 
-export function consumeAsyncIterator(source, onData, onError) {
-    // Support AsyncIterable (recommended) or direct iterator.
-    const iterator = source && typeof source[Symbol.asyncIterator] === 'function' ? source[Symbol.asyncIterator]() : source;
-
-    let canceled = false;
-
-    const cancel = () => {
-        if (canceled) return;
-        console.log(`[consumeAsyncIterator was canceled for [${source.name ?? source.id}]]`);
-        canceled = true;
-
-        // Tell underlying iterator we're done if it supports return()
-        if (iterator && typeof iterator.return === 'function') {
-            try {
-                iterator.return();
-            } catch (e) {
-                console.log('Error calling iterator.return()', e);
-            }
-        }
-    };
-
-    const consume = async () => {
-        while (Infinity > 0) {
-            try {
-                const { value, done } = await iterator.next();
-
-                if (canceled || done) {
-                    console.log(`[consumeAsyncIterator is done or has been canceled for [${source.name ?? source.id}]]`, { canceled, done });
-                    break;
-                }
-
-                if (onData) onData(value);
-            } catch (error) {
-                if (canceled) break;
-
-                if (onError) {
-                    onError(error);
-                } else {
-                    console.error('Error in consumeAsyncIterator:', error);
-                }
-            }
-        }
-    };
-
-    // Fire and forget
-    consume();
-
-    return cancel;
-}
+export { consumeAsyncIterator } from './consume-async-iterator';
 
 export function isAsyncIterable(input) {
     if (input == null) {
