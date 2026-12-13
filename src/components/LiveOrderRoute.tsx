@@ -323,11 +323,13 @@ const LiveOrderRoute = ({ children, order, zoom = 1, width = '100%', height = '1
                 ref={mapRef}
                 style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' }}
                 initialRegion={mapInitialRegion}
-                onRegionChangeComplete={handleRegionChangeComplete}
                 mapType={storefrontConfig('defaultMapType', 'standard')}
                 showsCompass={false}
                 onRegionChange={startBearingPoll}
-                onRegionChangeComplete={stopBearingPoll}
+                onRegionChangeComplete={(region) => {
+                    stopBearingPoll();
+                    handleRegionChangeComplete(region);
+                }}
                 // The part of the map covered by content below it (e.g. a sheet).
                 mapPadding={{ top: 0, right: 0, bottom: bottomInset, left: 0 }}
                 {...mapViewProps}

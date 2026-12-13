@@ -1,6 +1,5 @@
 import React, { useRef, useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Marker } from 'react-native-maps';
 import TrackingMarker from './TrackingMarker';
 import useSocketClusterClient from '../hooks/use-socket-cluster-client';
 import useEventBuffer from '../hooks/use-event-buffer';
@@ -97,37 +96,37 @@ const VehicleMarker = ({ vehicle, onPositionChange, onHeadingChange, onMovement,
                 if (listenerRef.current) {
                     listenerRef.current.stop();
                 }
-                clearEvents();
+                clearEventsRef.current();
                 lastCoordinatesRef.current = null; // Reset on unmount
             };
         }, [listen, vehicle.id])
     );
 
     const heading = vehicle.getAttribute('heading') ?? 0;
-    const latitude = vehicle.getAttribute('location.coordinates.1');
-    const longitude = vehicle.getAttribute('location.coordinates.0');
-    // Don't render if coordinates are invalid
-    if (!latitude || !longitude || isNaN(parseFloat(latitude)) || isNaN(parseFloat(longitude))) {
-        console.warn('[VehicleMarker] Invalid coordinates, skipping render:', { latitude, longitude });
-        return null;
-    }
+    const parseCoordinate = (value: unknown) => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN;
+    const latitude = parseCoordinate(vehicle.getAttribute('location.coordinates.1'));
+    const longitude = parseCoordinate(vehicle.getAttribute('location.coordinates.0'));
+    const validCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
 
-    const coord = makeCoordinatesFloat({ latitude, longitude });
-    const avatarUrl = vehicle.getAttribute('avatar_url');
-    const avatarSource = avatarUrl ? { uri: avatarUrl } : require('../../assets/images/vehicles/light_commercial_van.png');
-
-    // Initialize last coordinates with the vehicle's initial position
+    // Initialize last coordinates with the vehicle's initial position.
+    // All hooks must run even while no location is available.
     useEffect(() => {
-        if (latitude && longitude && !lastCoordinatesRef.current) {
+        if (validCoordinates && !lastCoordinatesRef.current) {
             lastCoordinatesRef.current = [longitude, latitude];
         }
-    }, [latitude, longitude]);
+    }, [latitude, longitude, validCoordinates]);
 
     // Event buffer method refs
     useEffect(() => {
         addEventRef.current = addEvent;
         clearEventsRef.current = clearEvents;
     }, [addEvent, clearEvents]);
+
+    if (!validCoordinates) return null;
+
+    const coord = makeCoordinatesFloat({ latitude, longitude });
+    const avatarUrl = vehicle.getAttribute('avatar_url');
+    const avatarSource = avatarUrl ? { uri: avatarUrl } : require('../../assets/images/vehicles/light_commercial_van.png');
 
     return <TrackingMarker ref={markerRef} coordinate={coord} initialRotation={heading} imageSource={avatarSource} size={{ width: 50, height: 50 }} {...props} />;
 };

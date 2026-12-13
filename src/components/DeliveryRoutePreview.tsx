@@ -344,7 +344,6 @@ const DeliveryRoutePreview = ({ children, zoom = 1, width = '100%', height = '10
                     height: '100%',
                 }}
                 initialRegion={initialRegion}
-                onRegionChangeComplete={handleRegionChangeComplete}
                 mapType={storefrontConfig('defaultMapType', 'standard')}
                 showsCompass={false}
                 onRegionChange={() => startBearingPoll()}
