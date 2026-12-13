@@ -7,6 +7,7 @@ import { FlatGrid } from 'react-native-super-grid';
 import ProductCard from '../components/ProductCard';
 import Spacer from '../components/Spacer';
 import useStorefrontData from '../hooks/use-storefront-data';
+import { getScopedStorageKey } from '../network/network-runtime';
 import useDimensions from '../hooks/use-dimensions';
 import { useStorefrontRuntime } from '../contexts/StorefrontRuntimeContext';
 
@@ -16,14 +17,14 @@ const StoreCategoryScreen = ({ route }) => {
     const theme = useTheme();
     const tabBarHeight = useBottomTabBarHeight();
     const { screenWidth } = useDimensions();
-    const { mode, currentStore, getSelectedStoreLocation } = useStorefrontRuntime();
+    const { mode, ownerInfo, currentStore, getSelectedStoreLocation } = useStorefrontRuntime();
     const storeId = route.params?.storeId ?? currentStore?.id;
     const storeLocation = getSelectedStoreLocation(storeId);
     const { data: products, loading: isLoadingProducts } = useStorefrontData(
         (storefront) => (categoryId ? storefront.products.query({ category: categoryId, ...(mode === 'network' && storeId ? { store: storeId } : {}) }) : Promise.resolve([])),
         {
             defaultValue: [],
-            persistKey: `${storeId || 'store'}_${categoryId}_products`,
+            persistKey: ownerInfo?.id && categoryId ? getScopedStorageKey(ownerInfo.id, `products:${categoryId}`, storeId) : null,
             dependencies: [mode, storeId, categoryId],
         }
     );
