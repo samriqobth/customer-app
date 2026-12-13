@@ -63,3 +63,14 @@ test('successful account closure clears the principal and verification state', a
     expect(auth.customer).toBeNull();
     expect(auth.isVerifyingCode).toBe(false);
 });
+
+
+test('default address updates require the server to confirm the selected public id', async () => {
+    const update = jest.spyOn(auth.customer!, 'update');
+    update.mockResolvedValueOnce(new Customer({...mockStoredCustomer,address_id:'place_other'}));
+    await act(async()=>{await expect(auth.updateCustomerLocation({id:'place_requested'})).rejects.toThrow('Server did not confirm');});
+    expect(auth.customer?.getAttribute('address_id')).not.toBe('place_other');
+    update.mockResolvedValueOnce(new Customer({...mockStoredCustomer,address_id:'place_requested'}));
+    await act(async()=>{await auth.updateCustomerLocation({id:'place_requested'});});
+    expect(auth.customer?.getAttribute('address_id')).toBe('place_requested');
+});

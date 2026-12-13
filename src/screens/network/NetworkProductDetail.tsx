@@ -346,8 +346,8 @@ export default function NetworkProductDetail({ params }: { params: any }) {
                 onClose={() => setAddressSheet(false)}
                 savedLocations={savedLocations}
                 current={currentLocation}
-                onSelect={(place: any) => {
-                    updateCurrentLocation(place);
+                onSelect={async (place: any) => {
+                    await updateCurrentLocation(place);
                     setAddressSheet(false);
                 }}
             />

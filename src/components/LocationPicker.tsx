@@ -1,7 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Pressable, StyleSheet, Platform } from 'react-native';
-import { useHeaderHeight, getDefaultHeaderHeight } from '@react-navigation/elements';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Platform, View } from 'react-native';
 import { Text, YStack, XStack, Stack, AnimatePresence, useTheme } from 'tamagui';
 import { Portal } from '@gorhom/portal';
 import { BlurView } from '@react-native-community/blur';
@@ -14,6 +12,7 @@ import useSavedLocations from '../hooks/use-saved-locations';
 import useAppTheme from '../hooks/use-app-theme';
 import useDimensions from '../hooks/use-dimensions';
 import { useLanguage } from '../contexts/LanguageContext';
+import { toast } from '../utils/toast';
 
 const isAndroid = Platform.OS === 'android';
 const LocationPicker = ({
@@ -29,10 +28,10 @@ const LocationPicker = ({
 }) => {
     const theme = useTheme();
     const navigation = useNavigation();
-    const triggerRef = useRef();
+    const triggerRef = useRef<View | null>(null);
     const { t } = useLanguage();
     const { isDarkMode } = useAppTheme();
-    const { currentLocation, isCurrentLocationLoading, updateCurrentLocation, setCustomerDefaultLocation, initializeCurrentLocation } = useCurrentLocation();
+    const { currentLocation, updateDefaultLocation } = useCurrentLocation();
     const { savedLocations } = useSavedLocations();
     const { screenWidth } = useDimensions();
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -42,14 +41,8 @@ const LocationPicker = ({
     });
     const dropdownWidth = screenWidth * 0.75;
 
-    const handleToggleDropdown = useCallback(() => {
-        handleTriggerPoisition(() => {
-            setIsDropdownOpen((prev) => !prev);
-        });
-    }, []);
-
-    const handleTriggerPoisition = useCallback(
-        (callback) => {
+    const measureTrigger = useCallback(
+        (callback?: () => void) => {
             if (!triggerRef.current) return;
             if (isAndroid) {
                 // On Android, use measure with pageY for more reliable positioning
@@ -69,20 +62,29 @@ const LocationPicker = ({
                 });
             }
         },
-        [triggerRef.current]
+        []
     );
+
+    const handleToggleDropdown = useCallback(() => {
+        measureTrigger(() => {
+            setIsDropdownOpen((prev) => !prev);
+        });
+    }, [measureTrigger]);
 
     const handleCloseDropdown = useCallback(() => {
         setIsDropdownOpen(false);
     }, []);
 
     const handleLocationChange = useCallback(
-        (newLocation) => {
-            updateCurrentLocation(newLocation);
-            setCustomerDefaultLocation(newLocation);
-            handleCloseDropdown();
+        async (newLocation) => {
+            try {
+                await updateDefaultLocation(newLocation);
+                handleCloseDropdown();
+            } catch {
+                toast.error(t('Places.saveFailed'));
+            }
         },
-        [handleCloseDropdown, setCustomerDefaultLocation, updateCurrentLocation]
+        [handleCloseDropdown, updateDefaultLocation, t]
     );
 
     const handleAddNewLocation = useCallback(() => {
@@ -101,8 +103,8 @@ const LocationPicker = ({
     }, [handleCloseDropdown, navigation, onPressAddNewLocation, redirectToAfterAddLocation]);
 
     useEffect(() => {
-        handleTriggerPoisition();
-    }, [triggerRef.current]);
+        measureTrigger();
+    }, [measureTrigger]);
 
     return (
         <YStack style={wrapperStyle} {...props}>

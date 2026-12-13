@@ -7,6 +7,7 @@ import { StoreLocation } from '@fleetbase/storefront';
 import { adapter as storefrontAdapter } from '../hooks/use-storefront';
 import { adapter } from '../hooks/use-fleetbase';
 import { haversine } from './math';
+import { parseCoordinatePair, readPlaceCoordinates } from '../network/map';
 import { config, uniqueArray, isObject, isArray, isEmpty, isResource, isSerializedResource, isPojoResource } from './';
 import { getLocale } from './localize';
 import {
@@ -45,11 +46,7 @@ export function createGoogleAddress(...args) {
 
 export async function geocode(latitude, longitude, options = {}) {
     const language = getLocale();
-    if (!latitude || !longitude) {
-        const fallbackCoordinates = getDefaultCoordinates();
-        latitude = fallbackCoordinates.latitude;
-        longitude = fallbackCoordinates.longitude;
-    }
+    if (!parseCoordinatePair(latitude, longitude)) return null;
 
     try {
         const response = await axios.get(googleUrl('https://maps.googleapis.com/maps/api/geocode/json', config('GOOGLE_MAPS_PROXY')), {
@@ -310,30 +307,21 @@ export function createPlaceFromCoordinates(latitude, longitude, attributes = {})
     return new Place({ location: new Point(latitude, longitude), ...attributes });
 }
 
-async function handleIncomingPosition({ position, latitude, longitude, storageKey = '_current_location' }) {
-    const stored = storage.getMap('_current_location');
-    const lastLocation = restoreFleetbasePlace(stored);
-
-    // Save the last known coordinates
+async function handleIncomingPosition({ position, latitude, longitude }) {
+    if (!parseCoordinatePair(latitude, longitude)) return null;
+    const storageKey = '_last_known_location';
     storage.setArray('_last_known_position', [latitude, longitude]);
-
-    // Check if user has moved more than 200 meters from the last location
-    if (storageKey === '_current_location' && lastLocation && typeof lastLocation.getAttribute === 'function') {
-        const lastLocationCoordinates = getCoordinates(lastLocation);
-        if (haversine([latitude, longitude], lastLocationCoordinates) > 200) {
-            return lastLocation;
-        }
-    }
 
     try {
         const details = await geocode(latitude, longitude);
         if (details) {
             const place = createFleetbasePlaceFromDetails(details, { position });
+            place.setAttribute('location', new Point(latitude, longitude));
             storage.setMap(storageKey, place.serialize());
             return place;
         } else {
             const place = new Place({ location: new Point(latitude, longitude), meta: { position } });
-            console.warn(`Defaulting ${storageKey} to coordinate based place:`, place);
+            console.warn('No address details for the device position');
 
             storage.setMap(storageKey, place.serialize());
             return place;
@@ -341,7 +329,7 @@ async function handleIncomingPosition({ position, latitude, longitude, storageKe
     } catch (error) {
         const place = new Place({ location: new Point(latitude, longitude), meta: { position } });
         console.warn('Error attempting to geocode position:', error);
-        console.warn(`Defaulting ${storageKey} to coordinate based place:`, place);
+        console.warn('No address details for the device position');
 
         storage.setMap(storageKey, place.serialize());
         return place;
@@ -349,121 +337,45 @@ async function handleIncomingPosition({ position, latitude, longitude, storageKe
 
 }
 
-export async function getLiveLocation() {
+function requestDeviceLocation(timeout) {
     return new Promise((resolve) => {
         Geolocation.getCurrentPosition(
             async (position) => {
-                const { latitude, longitude } = position.coords;
-                const hanlder = await handleIncomingPosition({ position, latitude, longitude, storageKey: '_last_known_location' });
-                resolve(hanlder);
-            },
-            async (error) => {
-                if (Platform.OS === 'web' && window.location.protocol !== 'https:') {
-                    const { latitude, longitude } = getDefaultCoordinates();
-                    const mockPosition = { coords: { latitude: parseFloat(latitude), longitude: parseFloat(longitude) } };
-                    const hanlder = await handleIncomingPosition({ position: mockPosition, latitude, longitude });
-                    resolve(hanlder);
-                } else {
+                try {
+                    const { latitude, longitude } = position.coords;
+                    resolve(await handleIncomingPosition({ position, latitude, longitude }));
+                } catch (error) {
+                    console.warn('Unable to process device position:', error);
                     resolve(null);
-                    console.error('Error getting device current position:', error);
                 }
             },
-            { enableHighAccuracy: !isAndroid, timeout: 20000, maximumAge: 3600000 }
+            (error) => {
+                // Never report a configured map centre as an observed device position.
+                console.warn('Unable to obtain device position:', error);
+                resolve(null);
+            },
+            { enableHighAccuracy: !isAndroid, timeout, maximumAge: 3600000 }
         );
     });
 }
 
-export async function getCurrentLocation() {
-    const stored = storage.getMap('_current_location');
-    const lastLocation = restoreFleetbasePlace(stored);
+export async function getLiveLocation() {
+    return requestDeviceLocation(20000);
+}
 
-    return new Promise((resolve) => {
-        Geolocation.getCurrentPosition(
-            async (position) => {
-                const { latitude, longitude } = position.coords;
-                const hanlder = await handleIncomingPosition({ position, latitude, longitude });
-                resolve(hanlder);
-            },
-            async (error) => {
-                if (Platform.OS === 'web' && window.location.protocol !== 'https:') {
-                    const { latitude, longitude } = getDefaultCoordinates();
-                    const mockPosition = { coords: { latitude: parseFloat(latitude), longitude: parseFloat(longitude) } };
-                    const hanlder = await handleIncomingPosition({ position: mockPosition, latitude, longitude });
-                    resolve(hanlder);
-                } else {
-                    resolve(null);
-                    console.error('Error getting device current position:', error);
-                }
-            },
-            { enableHighAccuracy: !isAndroid, timeout: 2000, maximumAge: 3600000 }
-        );
-    });
+export async function getCurrentLocation() {
+    return requestDeviceLocation(2000);
 }
 
 export function getLastKnownPosition() {
     return storage.getArray('_last_known_position') ?? [0, 0];
 }
 
-// NOTICE: when fleetbase returns a geojson point the coordinates will always be in order of [longitude, latitude]
-export function getCoordinates(target, options = {}) {
-    const { latitude: fallbackLatitude, longitude: fallbackLongitude } = getDefaultCoordinates();
-    if (!target) {
-        return [fallbackLatitude, fallbackLongitude];
-    }
-
-    if (isResource(target, 'place') || isResource(target, 'driver') || isResource(target, 'vehicle') || isResource(target, 'food-truck')) {
-        const [longitude, latitude] = target.getAttribute('location').coordinates;
-        return [latitude, longitude];
-    }
-
-    if (isResource(target, 'store-location')) {
-        const location = target.getAttribute('place');
-        return getCoordinates(location);
-    }
-
-    if (isResource(target, 'food-truck')) {
-        const location = target.getAttribute('vehicle');
-        return getCoordinates(location);
-    }
-
-    if (isPojoResource(target) && target.resource === 'place') {
-        const [longitude, latitude] =
-            typeof target.getAttribute === 'function'
-                ? (target.getAttribute('location.coordinates') ?? [fallbackLatitude, fallbackLongitude])
-                : (target.attributes?.location?.coordinates ?? [fallbackLatitude, fallbackLongitude]);
-        return [latitude, longitude];
-    }
-
-    if (isPojoResource(target) && isObject(target.attributes.place) && target.resource === 'store-location') {
-        return getCoordinates(target.attributes.place);
-    }
-
-    if (isSerializedResource(target)) {
-        if (isObject(target.location)) {
-            const [longitude, latitude] = target.location.coordinates;
-            return [latitude, longitude];
-        }
-
-        if (isObject(target.place)) {
-            return getCoordinates(target.place);
-        }
-
-        return [fallbackLatitude, fallbackLongitude];
-    }
-
-    if (isArray(target)) {
-        return target;
-    }
-
-    if (isObject(target) && target.type === 'Point') {
-        return target.coordinates;
-    }
-
-    if (isObject(target) && target.latitude && target.longitude) {
-        return [target.latitude, target.longitude];
-    }
-
-    return [fallbackLatitude, fallbackLongitude];
+// Presentation fallback only. For delivery, search and other real-location decisions,
+// use readPlaceCoordinates, which returns null instead of inventing a position.
+export function getCoordinates(target) {
+    const { latitude, longitude } = getDefaultCoordinates();
+    return readPlaceCoordinates(target) ?? parseCoordinatePair(latitude, longitude) ?? [DEFAULT_LATITUDE, DEFAULT_LONGITUDE];
 }
 
 export function getCoordinatesObject(place) {

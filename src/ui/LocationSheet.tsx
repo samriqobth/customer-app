@@ -20,7 +20,7 @@ export type LocationSheetProps = {
     savedLocations: any;
     /** The place deliveries go to now; it is the default and starts selected. */
     current?: any;
-    onSelect: (place: any) => void;
+    onSelect: (place: any) => void | Promise<void>;
     /** Overrides "Search for a new address"; by default it opens the address search. */
     onAdd?: () => void;
     /** A line under the confirm button, e.g. that checkout re-quotes delivery. */
@@ -40,12 +40,25 @@ export function LocationSheet({ open, onClose, savedLocations, current, onSelect
     const places = sortPlaces(Array.from(savedLocations || []) as any[], current);
     const [selectedKey, setSelectedKey] = useState<string | null>(currentKey);
     const [locating, setLocating] = useState(false);
+    const [selecting, setSelecting] = useState(false);
     const selected = places.find((place) => placeKey(place) === selectedKey) ?? null;
 
     // Each opening starts from the address in use.
     useEffect(() => {
         if (open) setSelectedKey(currentKey);
     }, [open, currentKey]);
+
+    const confirmSelection = async () => {
+        if (!selected || selecting) return;
+        setSelecting(true);
+        try {
+            await onSelect(selected);
+        } catch {
+            toast.error(t('Places.saveFailed'));
+        } finally {
+            setSelecting(false);
+        }
+    };
 
     const search = () => {
         onClose();
@@ -85,7 +98,7 @@ export function LocationSheet({ open, onClose, savedLocations, current, onSelect
             footer={
                 selected ? (
                     <YStack gap={10}>
-                        <Button fullWidth size='lg' onPress={() => onSelect(selected)}>
+                        <Button fullWidth size='lg' loading={selecting} disabled={selecting} onPress={confirmSelection}>
                             {t('Places.deliverTo', { name: placeLines(selected).title })}
                         </Button>
                         {note ? (

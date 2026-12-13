@@ -143,17 +143,17 @@ function useAuthValue() {
         return instance;
     }, [adapter, setCustomer]);
 
-    // Update customer default location
-    const updateCustomerLocation = useCallback(async (location) => {
+    // The Storefront API accepts a saved place public id and returns address_id.
+    const updateCustomerLocation = useCallback(async (location: { id: string }) => {
+        const current = principal.current;
+        if (!current || !location.id) throw new Error('A signed-in customer and saved address are required');
         const epoch = sessionEpoch.current;
-        try {
-            const customer = await state.customer.update({ place: location.id });
-            if (epoch !== sessionEpoch.current) throw new Error('Customer session changed');
-            setCustomer(customer);
-        } catch (err) {
-            throw err;
-        }
-    }, [state.customer, setCustomer]);
+        const response = await current.update({ place: location.id });
+        if (epoch !== sessionEpoch.current) throw new Error('Customer session changed');
+        if (!(response instanceof Customer) || response.id !== current.id) throw new Error('Unexpected customer update response');
+        if (response.getAttribute('address_id') !== location.id) throw new Error('Server did not confirm the selected address');
+        setCustomer(response);
+    }, [setCustomer]);
 
     // Update customer meta attributes
     const updateCustomerMeta = useCallback(async (newMeta = {}) => {
@@ -393,6 +393,7 @@ function useAuthValue() {
             phone: state.phone,
             isSendingCode: state.isSendingCode,
             isVerifyingCode: state.isVerifyingCode,
+            isSigningOut: state.isSigningOut,
             isAuthenticated: !!state.customer,
             isNotAuthenticated: !state.customer,
             updateCustomerLocation,

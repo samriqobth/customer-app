@@ -1,68 +1,59 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Place } from '@fleetbase/sdk';
 import { EventRegister } from 'react-native-event-listeners';
 import { getCurrentLocation as fetchCurrentLocation, getLiveLocation, restoreFleetbasePlace, getLastKnownPosition } from '../utils/location';
-import { isResource, isArray } from '../utils';
+import { readPlaceCoordinates } from '../network/map';
 import { useAuth } from '../contexts/AuthContext';
-import useStorage from './use-storage';
+import useStorage, { storage } from './use-storage';
 
 const useCurrentLocation = () => {
     const { isAuthenticated, updateCustomerLocation, customer, getDefaultAddress } = useAuth();
-    const [currentLocation, setCurrentLocation] = useStorage('_current_location');
-    const [liveLocation, setLiveLocation] = useStorage('_live_location');
+    const [currentLocation, setCurrentLocation] = useStorage<Record<string, unknown> | null>('_current_location', null);
+    const [liveLocation, setLiveLocation] = useStorage<Record<string, unknown> | null>('_live_location', null);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState<unknown>(null);
+    const active = useRef(true);
+    const initialization = useRef(0);
+    useEffect(() => {
+        active.current = true;
+        return () => { active.current = false; initialization.current += 1; };
+    }, []);
 
-    // Memoized function to update the current location
-    const updateCurrentLocation = useCallback(
-        async (location) => {
-            const place = typeof location.serialize === 'function' ? location : restoreFleetbasePlace(location);
-            const serializedPlace = place.serialize();
-            // Only update if the new location is different
-            setCurrentLocation((prevLocation) => {
-                if (JSON.stringify(prevLocation) !== JSON.stringify(serializedPlace)) {
-                    EventRegister.emit('current_location.updated', place);
-                    return serializedPlace;
-                }
+    // Validate before storing. Storage contains serialized resources, not SDK instances.
+    const updateCurrentLocation = useCallback(async (location: unknown) => {
+        const place = location instanceof Place ? location : restoreFleetbasePlace(location);
+        if (!(place instanceof Place) || !readPlaceCoordinates(place)) throw new Error('A valid place is required');
+        const serializedPlace = place.serialize();
+        initialization.current += 1;
+        if (JSON.stringify(storage.getMap('_current_location')) !== JSON.stringify(serializedPlace)) {
+            await setCurrentLocation(serializedPlace);
+            EventRegister.emit('current_location.updated', place);
+        }
+        return place;
+    }, [setCurrentLocation]);
 
-                return prevLocation;
-            });
-        },
-        [setCurrentLocation]
+    const getCurrentLocationCoordinates = useCallback(
+        () => readPlaceCoordinates(currentLocation) ?? readPlaceCoordinates(getLastKnownPosition()),
+        [currentLocation]
     );
-
-    // Memoized function to compute current location coordinates
-    const getCurrentLocationCoordinates = useCallback(() => {
-        if (isResource(currentLocation)) {
-            return currentLocation.getAttribute('location');
-        }
-        if (isArray(currentLocation?.location)) {
-            return currentLocation.location;
-        }
-        if (currentLocation?.latitude && currentLocation?.longitude) {
-            return [currentLocation.latitude, currentLocation.longitude];
-        }
-        return getLastKnownPosition();
-    }, [currentLocation]);
 
     // Memoized function to initialize the current location
     const initializeCurrentLocation = useCallback(async () => {
+        const request = ++initialization.current;
+        const stillCurrent = () => active.current && request === initialization.current;
         setLoading(true);
         setError(null);
         try {
-            if (isAuthenticated) {
-                const defaultAddress = getDefaultAddress(customer);
-                if (defaultAddress) {
-                    await updateCurrentLocation(defaultAddress);
-                    return;
-                }
+            const defaultAddress = isAuthenticated && customer ? getDefaultAddress(customer) : null;
+            const location = defaultAddress ?? await fetchCurrentLocation();
+            // An address chosen during a pending GPS request must win over that request.
+            if (stillCurrent() && location && !storage.getMap('_current_location')) {
+                await updateCurrentLocation(location);
             }
-            const location = await fetchCurrentLocation();
-            await updateCurrentLocation(location);
         } catch (err) {
-            console.error('Error fetching current location:', err);
-            setError(err);
+            if (stillCurrent()) setError(err);
         } finally {
-            setLoading(false);
+            if (active.current) setLoading(false);
         }
     }, [isAuthenticated, customer, getDefaultAddress, updateCurrentLocation]);
 
@@ -70,8 +61,8 @@ const useCurrentLocation = () => {
     const initializeLiveLocation = useCallback(async () => {
         try {
             const location = await getLiveLocation();
-            if (location) {
-                setLiveLocation(location.serialize());
+            if (active.current && location instanceof Place && readPlaceCoordinates(location)) {
+                await setLiveLocation(location.serialize());
             }
         } catch (err) {
             console.error('Error fetching live location:', err);
@@ -79,39 +70,20 @@ const useCurrentLocation = () => {
         }
     }, [setLiveLocation]);
 
-    // Memoized function to update the customer's default location
-    const setCustomerDefaultLocation = useCallback(
-        async (location) => {
-            if (!isAuthenticated) return;
-            try {
-                await updateCustomerLocation(location);
-            } catch (err) {
-                console.error('Error updating customer location:', err);
-                throw err;
-            }
-        },
-        [isAuthenticated, updateCustomerLocation]
-    );
+    const setCustomerDefaultLocation = useCallback(async (location: Place) => {
+        if (!isAuthenticated) return;
+        if (typeof location.id !== 'string' || !location.id) throw new Error('Save the address before setting it as default');
+        await updateCustomerLocation({ id: location.id });
+    }, [isAuthenticated, updateCustomerLocation]);
 
-    // Memoized function to update the location and also update the customer default
-    const updateDefaultLocation = useCallback(
-        (instance) => {
-            updateCurrentLocation(instance);
-            setCustomerDefaultLocation(instance);
-        },
-        [updateCurrentLocation, setCustomerDefaultLocation]
-    );
-
-    // Return a promise-based updater
-    const updateDefaultLocationPromise = useCallback(
-        (instance) => {
-            return new Promise(async (resolve) => {
-                await updateDefaultLocation(instance);
-                resolve(instance);
-            });
-        },
-        [updateDefaultLocation]
-    );
+    // Commit local delivery state only after the authenticated server accepts the address.
+    const updateDefaultLocation = useCallback(async (instance: unknown) => {
+        const place = instance instanceof Place ? instance : restoreFleetbasePlace(instance);
+        if (!(place instanceof Place) || !readPlaceCoordinates(place)) throw new Error('A valid place is required');
+        await setCustomerDefaultLocation(place);
+        return updateCurrentLocation(place);
+    }, [updateCurrentLocation, setCustomerDefaultLocation]);
+    const updateDefaultLocationPromise = updateDefaultLocation;
 
     // On mount (or when initializeLiveLocation changes), start live location updates.
     useEffect(() => {
@@ -129,20 +101,22 @@ const useCurrentLocation = () => {
         return () => {
             clearInterval(intervalId);
         };
-    }, []);
+    }, [initializeLiveLocation]);
 
     // On mount and when currentLocation changes, initialize the current location if not set.
     useEffect(() => {
-        if (!currentLocation) {
-            initializeCurrentLocation();
-        }
-    }, [currentLocation?.id, initializeCurrentLocation]);
+        if (!currentLocation) initializeCurrentLocation();
+        return () => { initialization.current += 1; };
+    }, [currentLocation, initializeCurrentLocation]);
+
+    const currentPlace = useMemo(() => currentLocation ? restoreFleetbasePlace(currentLocation) : null, [currentLocation]);
+    const livePlace = useMemo(() => liveLocation ? restoreFleetbasePlace(liveLocation) : null, [liveLocation]);
 
     // Memoize the hook's return value to avoid unnecessary re-renders in consumers
     const value = useMemo(
         () => ({
-            currentLocation: currentLocation ? restoreFleetbasePlace(currentLocation) : null,
-            liveLocation: liveLocation ? restoreFleetbasePlace(liveLocation) : null,
+            currentLocation: currentPlace,
+            liveLocation: livePlace,
             updateCurrentLocation,
             setCurrentLocation,
             updateDefaultLocationPromise,
@@ -155,8 +129,8 @@ const useCurrentLocation = () => {
             currentLocationError: error,
         }),
         [
-            currentLocation,
-            liveLocation,
+            currentPlace,
+            livePlace,
             updateCurrentLocation,
             setCurrentLocation,
             updateDefaultLocationPromise,

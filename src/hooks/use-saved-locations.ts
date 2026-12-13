@@ -16,10 +16,10 @@ const useSavedLocations = () => {
     const [error, setError] = useState(null);
 
     // Add a new local location
-    const addLocalLocation = (place, makeDefault = false) => {
+    const addLocalLocation = async (place, makeDefault = false) => {
         // If this is the first local location also set it as the default current location
         if (isEmpty(localLocations) || !currentLocation || makeDefault === true) {
-            updateCurrentLocation(place);
+            await updateCurrentLocation(place);
         }
 
         const data = isResource(place) ? place.serialize() : place;
@@ -27,22 +27,20 @@ const useSavedLocations = () => {
     };
 
     // Add new location but as a promise
-    const addLocalLocationPromise = (place, makeDefault = false) => {
-        return new Promise((resolve) => {
-            addLocalLocation(place, makeDefault);
-            resolve(true);
-        });
+    const addLocalLocationPromise = async (place, makeDefault = false) => {
+        await addLocalLocation(place, makeDefault);
+        return true;
     };
 
     // Add new location for authenticated customer
     const addCustomerLocation = async (attributes = {}, makeDefault = false) => {
         try {
             const place = await fleetbase.places.create({ ...attributes, owner: customer.id });
+            setCustomerLocations((prevLocations) => [...prevLocations, place.serialize()]);
             // If customer has no existing locations make this the default location
             if (isEmpty(customerLocations) || !currentLocation || makeDefault === true) {
-                updateDefaultLocation(place);
+                await updateDefaultLocation(place);
             }
-            setCustomerLocations((prevLocations) => [...prevLocations, place.serialize()]);
             return place;
         } catch (err) {
             setError(err);
@@ -55,11 +53,11 @@ const useSavedLocations = () => {
 
         try {
             const updatedPlace = await place.save();
+            updateLocationState(updatedPlace);
             // If it should become the default location
             if (makeDefault === true) {
-                updateDefaultLocation(place);
+                await updateDefaultLocation(updatedPlace);
             }
-            updateLocationState(updatedPlace);
             return updatedPlace;
         } catch (err) {
             setError(err);

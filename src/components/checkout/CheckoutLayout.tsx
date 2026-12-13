@@ -56,7 +56,7 @@ export type CheckoutState = {
     isPickupEnabled: boolean;
     setPickup: (pickup: number | boolean) => void;
     setTipOptions: (options: Record<string, any>) => void;
-    handleDeliveryLocationChange: (place: any) => void;
+    handleDeliveryLocationChange: (place: any) => Promise<unknown>;
     orderNotes: string;
     setOrderNotes: (notes: string) => void;
     isBelowMinimum: boolean;
@@ -583,8 +583,8 @@ export default function CheckoutLayout({ checkout, payment, extra, paymentReady,
                 onClose={() => setAddressSheet(false)}
                 savedLocations={savedLocations}
                 current={location}
-                onSelect={(place: any) => {
-                    checkout.handleDeliveryLocationChange(place);
+                onSelect={async (place: any) => {
+                    await checkout.handleDeliveryLocationChange(place);
                     setAddressSheet(false);
                 }}
                 note={t('Places.quoteNote')}

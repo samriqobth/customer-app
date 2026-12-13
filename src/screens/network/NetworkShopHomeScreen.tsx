@@ -459,8 +459,8 @@ const NetworkShopHomeScreen = () => {
                 onClose={() => setLocationSheet(false)}
                 savedLocations={savedLocations}
                 current={currentLocation}
-                onSelect={(place: any) => {
-                    updateCurrentLocation(place);
+                onSelect={async (place: any) => {
+                    await updateCurrentLocation(place);
                     setLocationSheet(false);
                 }}
             />
