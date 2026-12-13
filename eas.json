@@ -1,0 +1,67 @@
+{
+  "cli": {
+    "version": "28.3.1",
+    "requireCommit": true,
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "environment": "development",
+      "distribution": "internal",
+      "node": "22.22.0",
+      "env": {
+        "APP_IDENTIFIER": "com.bthwani.customer.dev",
+        "FLEETBASE_HOST": "http://127.0.0.1:18000"
+      },
+      "android": {
+        "ndk": "27.1.12297006",
+        "gradleCommand": ":app:assembleDebug",
+        "withoutCredentials": true,
+        "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-57"
+      },
+      "ios": {
+        "scheme": "StorefrontApp",
+        "buildConfiguration": "Debug",
+        "simulator": true,
+        "image": "macos-tahoe-26.5-xcode-26.6"
+      }
+    },
+    "preview": {
+      "environment": "preview",
+      "distribution": "internal",
+      "node": "22.22.0",
+      "env": {
+        "APP_IDENTIFIER": "com.bthwani.customer.preview"
+      },
+      "android": {
+        "ndk": "27.1.12297006",
+        "buildType": "apk",
+        "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-57"
+      },
+      "ios": {
+        "scheme": "StorefrontApp",
+        "buildConfiguration": "Release",
+        "simulator": true,
+        "image": "macos-tahoe-26.5-xcode-26.6"
+      }
+    },
+    "production": {
+      "environment": "production",
+      "distribution": "store",
+      "node": "22.22.0",
+      "env": {
+        "APP_IDENTIFIER": "com.bthwani.customer"
+      },
+      "android": {
+        "ndk": "27.1.12297006",
+        "buildType": "app-bundle",
+        "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-57"
+      },
+      "ios": {
+        "scheme": "StorefrontApp",
+        "buildConfiguration": "Release",
+        "image": "macos-tahoe-26.5-xcode-26.6"
+      }
+    }
+  }
+}

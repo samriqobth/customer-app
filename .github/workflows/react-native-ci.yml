@@ -112,7 +112,7 @@ jobs:
   android_build:
     runs-on: ubuntu-latest
     needs: install_and_test
-    if: needs.install_and_test.outputs.native == 'true'
+    if: ${{ false }} # Native builds run only on EAS Remote
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -247,7 +247,7 @@ jobs:
   ios_build:
     runs-on: macos-latest
     needs: install_and_test
-    if: needs.install_and_test.outputs.native == 'true'
+    if: ${{ false }} # Native builds run only on EAS Remote
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

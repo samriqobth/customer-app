@@ -1,4 +1,11 @@
 {
     "name": "StorefrontApp",
-    "displayName": "StorefrontApp"
+    "displayName": "StorefrontApp",
+    "owner": "sambasam",
+    "slug": "storefrontapp",
+    "extra": {
+        "eas": {
+            "projectId": "a9e09920-7290-49f4-8a15-cb20f0770e8e"
+        }
+    }
 }
