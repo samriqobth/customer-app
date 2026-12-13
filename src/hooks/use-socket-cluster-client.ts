@@ -1,6 +1,9 @@
 import { useCallback } from 'react';
 import { useSocketCluster } from '../contexts/SocketClusterContext';
-import { consumeAsyncIterator } from '../utils';
+import { consumeAsyncIterator } from '../utils/consume-async-iterator';
+
+// Each hook owns its consumer, not every subscriber to the underlying channel.
+const channelOwners = new WeakMap<object, Map<string, number>>();
 
 /**
  * Custom hook to manage SocketCluster subscriptions and listeners.
@@ -22,45 +25,48 @@ const useSocketClusterClient = () => {
                 return null;
             }
 
-            const channel = await subscribeChannel(channelName);
-            if (!channel) {
-                console.warn(`Unable to subscribe to socket channel ${channelName}`);
+            if (!socket) return null;
+            let owners = channelOwners.get(socket);
+            if (!owners) {
+                owners = new Map();
+                channelOwners.set(socket, owners);
+            }
+            owners.set(channelName, (owners.get(channelName) ?? 0) + 1);
+            let released = false;
+            let cancel: (() => void) | undefined;
+            const release = async (force = false) => {
+                if (released) return;
+                released = true;
+                cancel?.();
+                const remaining = (owners.get(channelName) ?? 1) - 1;
+                if (remaining > 0) {
+                    owners.set(channelName, remaining);
+                    return;
+                }
+                owners.delete(channelName);
+                // Closing a channel only closes streams in SocketCluster; unsubscribe explicitly.
+                try {
+                    socket.unsubscribe(channelName);
+                } catch (error) {
+                    console.warn('Unable to unsubscribe socket channel:', error);
+                }
+                await (force ? killChannel(channelName) : closeChannel(channelName));
+            };
+            try {
+                const channel = await subscribeChannel(channelName);
+                if (!channel) {
+                    await release();
+                    return null;
+                }
+                cancel = consumeAsyncIterator(channel, callback, (error) => console.warn('Socket channel consumer failed:', error));
+                return { stop: () => release(), kill: () => release(true) };
+            } catch (error) {
+                await release();
+                console.warn('Socket subscription failed:', error);
                 return null;
             }
-
-            // Define handlers
-            const handleEvent = (data) => {
-                if (typeof callback === 'function') {
-                    callback(data);
-                }
-            };
-
-            const handleError = (err) => {
-                console.error(`Error consuming data on channel "${channelName}":`, err);
-            };
-
-            // Start consuming the AsyncIterator
-            const cancel = consumeAsyncIterator(channel, handleEvent, handleError);
-
-            /**
-             * Stop function to terminate the iteration and close the channel.
-             */
-            const stopListening = async () => {
-                await closeChannel(channelName);
-                console.log(`Stopped listening for data on channel "${channelName}".`);
-            };
-
-            /**
-             * Kill function to forcefully terminate the iteration and kill the channel.
-             */
-            const killListening = async () => {
-                await killChannel(channelName);
-                console.log(`Killed listening for data on channel "${channelName}".`);
-            };
-
-            return { stop: stopListening, kill: killListening };
         },
-        [subscribeChannel, closeChannel, killChannel]
+        [socket, subscribeChannel, closeChannel, killChannel]
     );
 
     return {

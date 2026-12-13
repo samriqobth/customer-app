@@ -2,7 +2,7 @@ import type { LatLng } from 'react-native-maps';
 import type { TrackingMarkerProps } from './TrackingMarker';
 
 export interface TrackedResource {
-    id: string;
+    id: unknown;
     getAttribute: (key: string) => unknown;
 }
 

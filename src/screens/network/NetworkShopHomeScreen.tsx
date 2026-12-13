@@ -186,6 +186,7 @@ const NetworkShopHomeScreen = () => {
         let timer: ReturnType<typeof setTimeout> | null = null;
         const listeners: any[] = [];
         const reload = () => {
+            if (!live) return;
             if (timer) clearTimeout(timer);
             timer = setTimeout(loadOrders, 700);
         };

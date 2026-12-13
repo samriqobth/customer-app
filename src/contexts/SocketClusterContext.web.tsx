@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import socketClusterClient from 'socketcluster-client';
 import { config, toBoolean } from '../utils';
+import { consumeAsyncIterator } from '../utils/consume-async-iterator';
 import { SocketAuthManager, getCustomerToken } from '../utils/socket-auth';
 import { useAuth } from './AuthContext';
 
 const getClientTag = () => {
     try {
         return `storefront-app/${require('../../package.json').version}`;
-    } catch (_) {
+    } catch {
         return 'storefront-app';
     }
 };
@@ -45,43 +46,16 @@ export const SocketClusterProvider = ({ children }) => {
         });
         auth.attach(scSocket);
 
-        // Listen for socket events using async iterators
-        (async () => {
-            try {
-                for await (let event of scSocket.listener('connect')) {
-                    setIsConnected(true);
-                    console.log('Socket connected.');
-                }
-            } catch (err) {
-                console.error('Error in connect listener:', err);
-            }
-        })();
-
-        (async () => {
-            try {
-                for await (let event of scSocket.listener('disconnect')) {
-                    setIsConnected(false);
-                    console.log('Socket disconnected.');
-                }
-            } catch (err) {
-                console.error('Error in disconnect listener:', err);
-            }
-        })();
-
-        (async () => {
-            try {
-                for await (let err of scSocket.listener('error')) {
-                    setError(err);
-                    console.error('Socket error:', err);
-                }
-            } catch (err) {
-                console.error('Error in error listener:', err);
-            }
-        })();
+        const stopConnect = consumeAsyncIterator(scSocket.listener('connect'), () => setIsConnected(true));
+        const stopDisconnect = consumeAsyncIterator(scSocket.listener('disconnect'), () => setIsConnected(false));
+        const stopError = consumeAsyncIterator(scSocket.listener('error'), (err) => setError(err));
 
         setSocket(scSocket);
 
         return () => {
+            stopConnect();
+            stopDisconnect();
+            stopError();
             auth.destroy();
             authRef.current = null;
             scSocket.disconnect();
@@ -128,31 +102,6 @@ export const SocketClusterProvider = ({ children }) => {
             try {
                 const channel = socket.subscribe(channelName);
                 authRef.current?.track(channelName);
-
-                // Listen for the subscription confirmation.
-                (async () => {
-                    try {
-                        for await (let event of channel.listener('subscribe')) {
-                            console.log(`Subscribed to channel "${channelName}".`);
-                            // Break out after the first event if you prefer.
-                            break;
-                        }
-                    } catch (err) {
-                        console.error(`Error in channel "${channelName}" subscribe listener:`, err);
-                    }
-                })();
-
-                // Optionally, listen for channel messages.
-                (async () => {
-                    try {
-                        for await (let data of channel) {
-                            console.log(`Channel "${channelName}" message:`, data);
-                            // Process the data or dispatch an event here.
-                        }
-                    } catch (err) {
-                        console.error(`Error in channel "${channelName}" listener:`, err);
-                    }
-                })();
 
                 return channel;
             } catch (err) {

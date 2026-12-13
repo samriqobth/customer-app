@@ -393,7 +393,7 @@ export default function useQPayCheckout({ onOrderComplete }) {
             if (cancelled) return;
             console.log(`[Listener created for socket channel: checkout.${checkoutId}]`);
             const listener = await listen(`checkout.${checkoutId}`, (event) => {
-                console.log(`[checkout channel ${checkoutId} event]`, event);
+                if (cancelled) return;
                 const { order, error, status, payment } = event;
                 if (order) {
                     handleOrderCompletion(order);
@@ -409,9 +409,7 @@ export default function useQPayCheckout({ onOrderComplete }) {
             });
             if (!listener) return;
             if (cancelled) {
-                // Stopping closes the channel by name; leave it to a newer listener on the same
-                // checkout if there is one (a repeated event is harmless: completion is guarded).
-                if (!listenerRef.current) listener.stop();
+                listener.stop();
                 return;
             }
             listenerRef.current = listener;
