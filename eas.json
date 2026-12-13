@@ -22,8 +22,7 @@
         "scheme": "StorefrontApp",
         "buildConfiguration": "Debug",
         "simulator": true
-      },
-      "corepack": true
+      }
     },
     "preview": {
       "environment": "preview",
@@ -40,8 +39,7 @@
         "scheme": "StorefrontApp",
         "buildConfiguration": "Release",
         "simulator": true
-      },
-      "corepack": true
+      }
     },
     "production": {
       "environment": "production",
@@ -57,8 +55,7 @@
       "ios": {
         "scheme": "StorefrontApp",
         "buildConfiguration": "Release"
-      },
-      "corepack": true
+      }
     }
   }
 }

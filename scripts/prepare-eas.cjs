@@ -24,10 +24,23 @@ fs.writeFileSync('.env', lines.join('\n') + '\n', { flag: 'wx', mode: 0o600 });
 
 if (platform === 'android') {
     const file = process.env.GOOGLE_SERVICES_JSON;
-    if (!file || !JSON.parse(fs.readFileSync(file, 'utf8')).client.some(client => client.client_info?.android_client_info?.package_name === id)) {
+    // Only the development APK may compile offline without a Firebase registration.
+    if (!file && profile === 'development') {
+        console.warn('Using offline Firebase fixture. Push notifications are unavailable.');
+        const fixture = {
+            project_info: { project_number: '123456789012', project_id: 'bthwani-offline' },
+            client: [{
+                client_info: { mobilesdk_app_id: '1:123456789012:android:0123456789abcdef', android_client_info: { package_name: id } },
+                api_key: [{ current_key: 'offline-placeholder' }],
+            }],
+            configuration_version: '1',
+        };
+        fs.writeFileSync('android/app/google-services.json', JSON.stringify(fixture), { flag: 'wx' });
+    } else if (!file || !JSON.parse(fs.readFileSync(file, 'utf8')).client.some(client => client.client_info?.android_client_info?.package_name === id)) {
         throw new Error('Provide a GOOGLE_SERVICES_JSON file matching APP_IDENTIFIER');
+    } else {
+        fs.copyFileSync(file, 'android/app/google-services.json', fs.constants.COPYFILE_EXCL);
     }
-    fs.copyFileSync(file, 'android/app/google-services.json', fs.constants.COPYFILE_EXCL);
 }
 
 if (platform === 'ios') {
