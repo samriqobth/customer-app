@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { StyleSheet, Platform } from 'react-native';
-import { Text, YStack, XStack, useTheme, Stack } from 'tamagui';
+import { Text, YStack, useTheme } from 'tamagui';
 import { Driver, Vehicle } from '@fleetbase/sdk';
 import { FoodTruck } from '@fleetbase/storefront';
-import { restoreFleetbasePlace, getCoordinates, makeCoordinatesFloat, createFauxPlace } from '../utils/location';
+import { restoreFleetbasePlace, getCoordinates, createFauxPlace } from '../utils/location';
 import { config, storefrontConfig, getFoodTruckById, isArray, isObject } from '../utils';
 import MapView, { PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps';
 import RouteDirections from './map/RouteDirections';

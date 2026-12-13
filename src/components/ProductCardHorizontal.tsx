@@ -1,7 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Dimensions, Pressable } from 'react-native';
-import Carousel, { Pagination } from 'react-native-snap-carousel';
-import { Spinner, Card, Text, YStack, XStack, H2, Paragraph, Button, Image, useTheme } from 'tamagui';
+import Carousel from 'react-native-snap-carousel';
+import { Text, YStack, XStack, useTheme } from 'tamagui';
 import { useNavigation } from '@react-navigation/native';
 import { toast } from '../utils/toast';
 import { formatCurrency } from '../utils/format';

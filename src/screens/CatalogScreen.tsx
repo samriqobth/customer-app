@@ -1,6 +1,6 @@
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, Dimensions, Platform } from 'react-native';
+import { ScrollView, Dimensions } from 'react-native';
 import ScreenWrapper from '../components/ScreenWrapper';
 import { YStack, Text, XStack, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';

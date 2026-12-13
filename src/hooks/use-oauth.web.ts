@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { authorize } from 'react-native-app-auth';
-import { config, toBoolean } from '../utils';
+import { config } from '../utils';
 // import { appleAuth } from '@invertase/react-native-apple-authentication';
 import { toast } from '../utils/toast';
 import useStorefront, { adapter } from '../hooks/use-storefront';

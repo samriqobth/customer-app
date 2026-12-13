@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Platform, Pressable, Keyboard, StyleSheet } from 'react-native';
 import { Spinner, Text, YStack, XStack, Button, useTheme } from 'tamagui';

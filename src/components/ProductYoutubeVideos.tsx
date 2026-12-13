@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Pressable, StyleSheet, FlatList, Linking, Dimensions } from 'react-native';
+import React, { useEffect } from 'react';
+import { Pressable, StyleSheet, FlatList, Linking, Dimensions } from 'react-native';
 import { Text, YStack, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faPlay } from '@fortawesome/free-solid-svg-icons';

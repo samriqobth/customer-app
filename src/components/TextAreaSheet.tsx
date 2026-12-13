@@ -2,9 +2,9 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheet, { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { useTheme, Text, Button, XStack, YStack, Input } from 'tamagui';
+import { useTheme, Text, Button, YStack } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faTimes, faSave } from '@fortawesome/free-solid-svg-icons';
+import { faSave } from '@fortawesome/free-solid-svg-icons';
 import { Portal } from '@gorhom/portal';
 import useAppTheme from '../hooks/use-app-theme';
 import { useLanguage } from '../contexts/LanguageContext';

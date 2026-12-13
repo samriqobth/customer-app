@@ -1,6 +1,6 @@
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React from 'react';
 import { StyleSheet } from 'react-native';
-import { View, Button, Text, YStack, useTheme } from 'tamagui';
+import { YStack, useTheme } from 'tamagui';
 import { useNavigation } from '@react-navigation/native';
 
 const SavedLocationsScreen = ({ route }) => {

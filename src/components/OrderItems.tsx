@@ -1,7 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { FlatList } from 'react-native';
-import { Button, Image, Text, YStack, XStack, Separator, useTheme } from 'tamagui';
+import { Text, YStack, XStack, Separator, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faEllipsis } from '@fortawesome/free-solid-svg-icons';
 import { formatCurrency } from '../utils/format';

@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView, ScrollView } from 'react-native';
-import { Button, Text, YStack, XStack, useTheme } from 'tamagui';
+import { ScrollView } from 'react-native';
+import { Text, YStack, XStack, useTheme } from 'tamagui';
 import CustomerLocationSelect from '../components/CustomerLocationSelect';
 import CartContents from '../components/CartContents';
 import CheckoutOptions from '../components/CheckoutOptions';

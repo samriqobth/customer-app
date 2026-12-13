@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { Text, YStack, XStack, useTheme } from 'tamagui';
+import React, { useState, useEffect, useRef } from 'react';
+import { StyleSheet } from 'react-native';
+import { YStack, useTheme } from 'tamagui';
 import { restoreFleetbasePlace, getCoordinates, makeCoordinatesFloat } from '../utils/location';
 import { config, storefrontConfig } from '../utils';
 import MapView from 'react-native-maps';

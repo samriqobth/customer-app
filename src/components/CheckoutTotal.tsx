@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { FlatList } from 'react-native';
 import { Spinner, Text, YStack, XStack, Separator, useTheme } from 'tamagui';

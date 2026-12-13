@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useSocketCluster } from '../contexts/SocketClusterContext';
-import { consumeAsyncIterator, isAsyncIterable } from '../utils';
+import { consumeAsyncIterator } from '../utils';
 
 /**
  * Custom hook to manage SocketCluster subscriptions and listeners.

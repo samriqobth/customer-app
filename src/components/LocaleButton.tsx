@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faShoppingCart } from '@fortawesome/free-solid-svg-icons';
-import { Button, YStack, XStack, Text, useTheme } from 'tamagui';
+import { YStack, XStack, Text, useTheme } from 'tamagui';
 import { BlurView } from '@react-native-community/blur';
 import { showActionSheet } from '../utils';
 import { toast } from '../utils/toast';

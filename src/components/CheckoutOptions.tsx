@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Switch, Text, Label, Separator, YStack, XStack, useTheme } from 'tamagui';
+import React, { useState, useEffect } from 'react';
+import { Separator, YStack } from 'tamagui';
 import TipInput from './TipInput';
 import useStorefrontInfo from '../hooks/use-storefront-info';
 

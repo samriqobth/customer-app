@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native';
-import { Spinner, Text, YStack, XStack, Button, Input, useTheme } from 'tamagui';
+import { Spinner, Text, YStack, XStack, Button, useTheme } from 'tamagui';
 import { Place } from '@fleetbase/sdk';
 import { adapter } from '../hooks/use-storefront';
 import { useAuth } from '../contexts/AuthContext';

@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Animated } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Button, Text, YStack, XStack, Spinner, useTheme } from 'tamagui';
+import { Text, YStack, XStack, Spinner, useTheme } from 'tamagui';
 import { useAuth } from '../contexts/AuthContext';
 import { CustomerSheet, CustomerSheetError, initStripe } from '@stripe/stripe-react-native';
 import { Portal } from '@gorhom/portal';

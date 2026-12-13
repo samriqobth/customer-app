@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Pressable, Dimensions, StyleSheet, Platform } from 'react-native';
-import { View, Text, YStack, XStack, Stack, AnimatePresence, useTheme } from 'tamagui';
+import { Pressable, StyleSheet, Platform } from 'react-native';
+import { Text, YStack, XStack, Stack, AnimatePresence, useTheme } from 'tamagui';
 import { Portal } from '@gorhom/portal';
 import { BlurView } from '@react-native-community/blur';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';

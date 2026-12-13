@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { BlurView } from '@react-native-community/blur';
-import { Spinner, YStack, Text, useTheme } from 'tamagui';
+import { Spinner, YStack, Text } from 'tamagui';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const LoadingIndicator = ({ isLoading = false, loadingMessage, spinnerSize = 'large', space = '$4', theme = 'basic', wrapperStyle = {}, wrapperProps = {} }) => {
