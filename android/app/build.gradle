@@ -98,6 +98,7 @@ android {
         versionName project.env.get("ANDROID_VERSION_NAME") ?: "1.0.0"
         missingDimensionStrategy 'react-native-camera', 'general' 
         manifestPlaceholders = [
+            androidMapsSdkKey: project.env.get("ANDROID_MAPS_SDK_KEY") ?: project.env.get("GOOGLE_MAPS_API_KEY") ?: "offline-placeholder",
             appAuthRedirectScheme: project.env.get("APP_LINK_PREFIX") ?: "storefrontapp",
             appLinkScheme: project.env.get("APP_LINK_PREFIX") ?: "storefrontapp"
         ]
