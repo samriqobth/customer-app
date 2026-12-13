@@ -1,16 +1,34 @@
 import React, { forwardRef, useRef, useImperativeHandle, useState, useEffect } from 'react';
 import { Animated, Easing, View, Platform } from 'react-native';
-import { Marker, AnimatedRegion, Callout } from 'react-native-maps';
+import { Marker, AnimatedRegion, type LatLng, type MapMarkerProps } from 'react-native-maps';
 import { SvgCssUri } from 'react-native-svg/css';
-import FastImage from 'react-native-fast-image';
+import FastImage, { type Source } from 'react-native-fast-image';
 import { Spinner, YStack } from 'tamagui';
-import { isObject } from '../utils';
-import { makeCoordinatesFloat } from '../utils/location';
 
 const AnimatedMarker = Animated.createAnimatedComponent(Marker);
 const ANCHOR = { x: 0.5, y: 0.5 };
 
-const TrackingMarker = forwardRef(
+export interface TrackingMarkerHandle {
+    move: (latitude: number, longitude: number, duration?: number) => void;
+    rotate: (heading: number, duration?: number) => void;
+}
+
+export interface TrackingMarkerProps {
+    coordinate: LatLng;
+    imageSource: Source | number;
+    size?: { width: number; height: number };
+    moveDuration?: number;
+    initialRotation?: number;
+    baseRotation?: number;
+    rotationDuration?: number;
+    onPress?: MapMarkerProps['onPress'];
+    children?: React.ReactNode;
+    mapBearing?: number;
+    providerIsGoogle?: boolean;
+    markerTitle?: string;
+}
+
+const TrackingMarker = forwardRef<TrackingMarkerHandle, TrackingMarkerProps>(
     (
         {
             coordinate,
@@ -23,7 +41,6 @@ const TrackingMarker = forwardRef(
             onPress,
             children,
             mapBearing = 0,
-            providerIsGoogle = true,
             markerTitle,
         },
         ref
@@ -51,9 +68,11 @@ const TrackingMarker = forwardRef(
 
         const [heading, setHeading] = useState(initialRotation);
         const rotationAnim = useRef(new Animated.Value(initialRotation)).current;
+        const currentRotation = useRef(initialRotation);
 
         useEffect(() => {
             const sub = rotationAnim.addListener(({ value }) => {
+                currentRotation.current = value;
                 const normalized = ((value % 360) + 360) % 360;
                 setHeading(normalized);
             });
@@ -74,6 +93,10 @@ const TrackingMarker = forwardRef(
                 .timing({
                     latitude: lat,
                     longitude: lng,
+                    latitudeDelta: 0.01,
+                    longitudeDelta: 0.01,
+                    // AnimatedRegion sets toValue per axis internally.
+                    toValue: lat,
                     duration,
                     easing: Easing.linear,
                     useNativeDriver: false,
@@ -82,7 +105,7 @@ const TrackingMarker = forwardRef(
         };
 
         const rotate = (newHeading, duration = rotationDuration) => {
-            const current = rotationAnim.__getValue();
+            const current = currentRotation.current;
             const target = normalizeTurn(current, newHeading);
             Animated.timing(rotationAnim, {
                 toValue: target,
@@ -96,11 +119,12 @@ const TrackingMarker = forwardRef(
 
         const [svgLoading, setSvgLoading] = useState(true);
         const [trackViews, setTrackViews] = useState(true);
-        const isRemoteSvg = isObject(imageSource) && typeof imageSource.uri === 'string' && imageSource.uri.toLowerCase().endsWith('.svg');
+        const svgUri = imageSource != null && typeof imageSource === 'object' && typeof imageSource.uri === 'string' && imageSource.uri.toLowerCase().endsWith('.svg') ? imageSource.uri : undefined;
         const isAndroid = Platform.OS === 'android';
 
+        const hasChildren = !!children;
         useEffect(() => {
-            if (svgLoading || !!children) {
+            if (svgLoading || hasChildren) {
                 setTrackViews(true);
             } else {
                 // On Android: Set to false quickly after SVG loads to allow children to render separately
@@ -109,7 +133,7 @@ const TrackingMarker = forwardRef(
                 const t = setTimeout(() => setTrackViews(false), delay);
                 return () => clearTimeout(t);
             }
-        }, [svgLoading, isAndroid]);
+        }, [svgLoading, isAndroid, hasChildren]);
 
         const onSvgLoaded = () => {
             setSvgLoading(false);
@@ -130,7 +154,7 @@ const TrackingMarker = forwardRef(
 
         return (
             <AnimatedMarker
-                coordinate={makeCoordinatesFloat(plainCoordinate)}
+                coordinate={plainCoordinate}
                 title={markerTitle}
                 onPress={onPress}
                 anchor={ANCHOR}
@@ -139,7 +163,7 @@ const TrackingMarker = forwardRef(
                 tracksViewChanges={trackViews}
             >
                 {/* Android: SVG must be in fixed-size View WITHOUT transform */}
-                {isRemoteSvg ? (
+                {svgUri ? (
                     <View
                         style={{
                             width: size.width,
@@ -151,7 +175,7 @@ const TrackingMarker = forwardRef(
                             ...(isAndroid ? {} : { transform: [{ rotate: `${childRotation}deg` }] }),
                         }}
                     >
-                        <SvgCssUri uri={imageSource.uri} width={size.width} height={size.height} onLoad={onSvgLoaded} onError={onSvgError} />
+                        <SvgCssUri uri={svgUri} width={size.width} height={size.height} onLoad={onSvgLoaded} onError={onSvgError} />
                         {svgLoading && (
                             <YStack
                                 style={{
@@ -161,7 +185,7 @@ const TrackingMarker = forwardRef(
                                     alignItems: 'center',
                                 }}
                             >
-                                <Spinner color='$textPrimary' size={Math.min(size.width, 24)} />
+                                <Spinner color='$textPrimary' size='small' />
                             </YStack>
                         )}
                     </View>

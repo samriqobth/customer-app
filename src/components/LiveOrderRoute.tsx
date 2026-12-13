@@ -321,7 +321,7 @@ const LiveOrderRoute = ({ children, order, zoom = 1, width = '100%', height = '1
 
             <MapView
                 ref={mapRef}
-                style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' }}
+                style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%' }}
                 initialRegion={mapInitialRegion}
                 mapType={storefrontConfig('defaultMapType', 'standard')}
                 showsCompass={false}
@@ -384,7 +384,7 @@ const LiveOrderRoute = ({ children, order, zoom = 1, width = '100%', height = '1
             </MapView>
 
             {/* Overlay slot */}
-            <YStack position='absolute' style={{ ...StyleSheet.absoluteFillObject }}>
+            <YStack position='absolute' style={{ ...StyleSheet.absoluteFill }}>
                 {children}
             </YStack>
         </YStack>

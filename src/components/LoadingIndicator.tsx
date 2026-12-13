@@ -22,7 +22,7 @@ const LoadingIndicator = ({ isLoading = false, loadingMessage, spinnerSize = 'la
     return (
         <YStack space={space} alignItems='center' justifyContent='center' style={wrapperStyle} {...wrapperProps}>
             {theme === 'glass' && (
-                <BlurView style={StyleSheet.absoluteFillObject} blurType='light' blurAmount={10} borderRadius={10} reducedTransparencyFallbackColor='rgba(255, 255, 255, 0.8)' />
+                <BlurView style={StyleSheet.absoluteFill} blurType='light' blurAmount={10} borderRadius={10} reducedTransparencyFallbackColor='rgba(255, 255, 255, 0.8)' />
             )}
             <Spinner size={spinnerSize} color='$color' />
             <Text fontSize={15} color='$color'>

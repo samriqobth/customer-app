@@ -1,22 +1,27 @@
 import React, { useRef, useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import TrackingMarker from './TrackingMarker';
+import TrackingMarker, { type TrackingMarkerHandle } from './TrackingMarker';
+import { parseMarkerCoordinate, validMarkerCoordinates, type TrackedResource, type MarkerCallbacks, type MarkerMovement, type TrackingEventData } from './tracking-marker-contract';
 import useSocketClusterClient from '../hooks/use-socket-cluster-client';
 import useEventBuffer from '../hooks/use-event-buffer';
-import { makeCoordinatesFloat } from '../utils/location';
 import { haversine } from '../utils/math';
 
-const VehicleMarker = ({ vehicle, onPositionChange, onHeadingChange, onMovement, ...props }) => {
-    const markerRef = useRef();
-    const listenerRef = useRef();
-    const lastCoordinatesRef = useRef(null);
+interface VehicleMarkerProps extends MarkerCallbacks {
+    vehicle: TrackedResource;
+}
+
+const VehicleMarker = ({ vehicle, onPositionChange, onHeadingChange, onMovement, ...props }: VehicleMarkerProps) => {
+    const markerRef = useRef<TrackingMarkerHandle | null>(null);
+    const listenerRef = useRef<Awaited<ReturnType<ReturnType<typeof useSocketClusterClient>['listen']>>>(null);
+    const lastCoordinatesRef = useRef<[number, number] | null>(null);
 
     const handleEvent = useCallback(
-        (data) => {
-            let movementData = { data };
+        (data: TrackingEventData) => {
+            let movementData: MarkerMovement = { data };
 
-            if (data.location && data.location.coordinates) {
-                const [longitude, latitude] = data.location.coordinates;
+            const location = data.location?.coordinates;
+            if (Array.isArray(location) && validMarkerCoordinates(location[1], location[0])) {
+                const [longitude, latitude] = location;
                 let duration = 1000; // Default duration
 
                 // Calculate dynamic duration based on distance and speed
@@ -54,7 +59,7 @@ const VehicleMarker = ({ vehicle, onPositionChange, onHeadingChange, onMovement,
                 movementData = { ...movementData, coordinates: { latitude, longitude }, duration };
             }
 
-            if (typeof data.heading === 'number') {
+            if (typeof data.heading === 'number' && Number.isFinite(data.heading)) {
                 if (markerRef.current) {
                     markerRef.current.rotate(data.heading);
                 }
@@ -102,11 +107,10 @@ const VehicleMarker = ({ vehicle, onPositionChange, onHeadingChange, onMovement,
         }, [listen, vehicle.id])
     );
 
-    const heading = vehicle.getAttribute('heading') ?? 0;
-    const parseCoordinate = (value: unknown) => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN;
-    const latitude = parseCoordinate(vehicle.getAttribute('location.coordinates.1'));
-    const longitude = parseCoordinate(vehicle.getAttribute('location.coordinates.0'));
-    const validCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+    const heading = parseMarkerCoordinate(vehicle.getAttribute('heading'));
+    const latitude = parseMarkerCoordinate(vehicle.getAttribute('location.coordinates.1'));
+    const longitude = parseMarkerCoordinate(vehicle.getAttribute('location.coordinates.0'));
+    const validCoordinates = validMarkerCoordinates(latitude, longitude);
 
     // Initialize last coordinates with the vehicle's initial position.
     // All hooks must run even while no location is available.
@@ -124,11 +128,10 @@ const VehicleMarker = ({ vehicle, onPositionChange, onHeadingChange, onMovement,
 
     if (!validCoordinates) return null;
 
-    const coord = makeCoordinatesFloat({ latitude, longitude });
     const avatarUrl = vehicle.getAttribute('avatar_url');
-    const avatarSource = avatarUrl ? { uri: avatarUrl } : require('../../assets/images/vehicles/light_commercial_van.png');
+    const avatarSource = typeof avatarUrl === 'string' && avatarUrl ? { uri: avatarUrl } : require('../../assets/images/vehicles/light_commercial_van.png');
 
-    return <TrackingMarker ref={markerRef} coordinate={coord} initialRotation={heading} imageSource={avatarSource} size={{ width: 50, height: 50 }} {...props} />;
+    return <TrackingMarker ref={markerRef} coordinate={{ latitude, longitude }} initialRotation={Number.isFinite(heading) ? heading : 0} imageSource={avatarSource} size={{ width: 50, height: 50 }} {...props} />;
 };
 
 export default VehicleMarker;

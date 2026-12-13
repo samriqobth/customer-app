@@ -399,7 +399,7 @@ const FoodTruckScreen = () => {
                 <MapView
                     ref={mapRef}
                     provider={PROVIDER_DEFAULT}
-                    style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', zIndex: 1 }}
+                    style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%', zIndex: 1 }}
                     initialRegion={makeCoordinatesFloat(mapRegion)}
                     mapType={storefrontConfig('defaultMapType', 'standard')}
                     showsCompass={false}

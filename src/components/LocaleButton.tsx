@@ -57,7 +57,7 @@ const LocaleButton = ({ iconSize = 18, blur = false, style = {}, onPress, ...pro
                     </XStack>
                     {blur && Platform.OS !== 'android' && (
                         <BlurView
-                            style={StyleSheet.absoluteFillObject}
+                            style={StyleSheet.absoluteFill}
                             blurType={isDarkMode ? 'dark' : 'light'}
                             blurAmount={10}
                             borderRadius={20}

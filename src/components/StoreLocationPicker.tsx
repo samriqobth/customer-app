@@ -153,7 +153,7 @@ const StoreLocationPicker = ({
                             >
                                 {Platform.OS !== 'android' && (
                                     <BlurView
-                                        style={StyleSheet.absoluteFillObject}
+                                        style={StyleSheet.absoluteFill}
                                         blurType={isDarkMode ? 'dark' : 'light'}
                                         blurAmount={10}
                                         borderRadius={10}

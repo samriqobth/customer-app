@@ -1,23 +1,28 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import TrackingMarker from './TrackingMarker';
+import TrackingMarker, { type TrackingMarkerHandle } from './TrackingMarker';
+import { parseMarkerCoordinate, validMarkerCoordinates, type TrackedResource, type MarkerCallbacks, type MarkerMovement, type TrackingEventData } from './tracking-marker-contract';
 import useSocketClusterClient from '../hooks/use-socket-cluster-client';
 import useEventBuffer from '../hooks/use-event-buffer';
-import { makeCoordinatesFloat } from '../utils/location';
 import { haversine } from '../utils/math';
 
-const DriverMarker = ({ driver, onPositionChange, onHeadingChange, onMovement, ...props }) => {
-    const markerRef = useRef();
-    const listenerRef = useRef();
-    const lastCoordinatesRef = useRef(null);
+interface DriverMarkerProps extends MarkerCallbacks {
+    driver: TrackedResource & { latitude?: unknown; longitude?: unknown };
+}
+
+const DriverMarker = ({ driver, onPositionChange, onHeadingChange, onMovement, ...props }: DriverMarkerProps) => {
+    const markerRef = useRef<TrackingMarkerHandle | null>(null);
+    const listenerRef = useRef<Awaited<ReturnType<ReturnType<typeof useSocketClusterClient>['listen']>>>(null);
+    const lastCoordinatesRef = useRef<[number, number] | null>(null);
 
     const handleEvent = useCallback(
-        (data) => {
+        (data: TrackingEventData) => {
             console.log('Incoming data:', data);
-            let movementData = { data };
+            let movementData: MarkerMovement = { data };
 
-            if (data.location && data.location.coordinates) {
-                const [longitude, latitude] = data.location.coordinates;
+            const location = data.location?.coordinates;
+            if (Array.isArray(location) && validMarkerCoordinates(location[1], location[0])) {
+                const [longitude, latitude] = location;
                 let duration = 1000; // Default duration
 
                 // Calculate dynamic duration based on distance and speed
@@ -55,7 +60,7 @@ const DriverMarker = ({ driver, onPositionChange, onHeadingChange, onMovement, .
                 movementData = { ...movementData, coordinates: { latitude, longitude }, duration };
             }
 
-            if (typeof data.heading === 'number') {
+            if (typeof data.heading === 'number' && Number.isFinite(data.heading)) {
                 if (markerRef.current) {
                     markerRef.current.rotate(data.heading);
                 }
@@ -97,24 +102,25 @@ const DriverMarker = ({ driver, onPositionChange, onHeadingChange, onMovement, .
                 if (listenerRef.current) {
                     listenerRef.current.stop();
                 }
-                clearEvents();
+                clearEventsRef.current();
                 lastCoordinatesRef.current = null; // Reset on unmount
             };
         }, [listen, driver.id])
     );
 
-    const { latitude, longitude } = driver;
-    const heading = driver.getAttribute('heading') ?? 0;
-    const coord = makeCoordinatesFloat({ latitude, longitude });
+    const latitude = parseMarkerCoordinate(driver.latitude);
+    const longitude = parseMarkerCoordinate(driver.longitude);
+    const validCoordinates = validMarkerCoordinates(latitude, longitude);
+    const heading = parseMarkerCoordinate(driver.getAttribute('heading'));
     const avatarUrl = driver.getAttribute('avatar_url');
-    const avatarSource = avatarUrl ? { uri: avatarUrl } : require('../../assets/images/vehicles/light_commercial_van.png');
+    const avatarSource = typeof avatarUrl === 'string' && avatarUrl ? { uri: avatarUrl } : require('../../assets/images/vehicles/light_commercial_van.png');
 
     // Initialize last coordinates with the vehicle's initial position
     useEffect(() => {
-        if (latitude && longitude && !lastCoordinatesRef.current) {
+        if (validCoordinates && !lastCoordinatesRef.current) {
             lastCoordinatesRef.current = [longitude, latitude];
         }
-    }, [latitude, longitude]);
+    }, [latitude, longitude, validCoordinates]);
 
     // Event buffer method refs
     useEffect(() => {
@@ -122,7 +128,8 @@ const DriverMarker = ({ driver, onPositionChange, onHeadingChange, onMovement, .
         clearEventsRef.current = clearEvents;
     }, [addEvent, clearEvents]);
 
-    return <TrackingMarker ref={markerRef} coordinate={coord} initialRotation={heading} imageSource={avatarSource} size={{ width: 50, height: 50 }} {...props} />;
+    if (!validCoordinates) return null;
+    return <TrackingMarker ref={markerRef} coordinate={{ latitude, longitude }} initialRotation={Number.isFinite(heading) ? heading : 0} imageSource={avatarSource} size={{ width: 50, height: 50 }} {...props} />;
 };
 
 export default DriverMarker;

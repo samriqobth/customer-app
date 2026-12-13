@@ -339,7 +339,7 @@ const DeliveryRoutePreview = ({ children, zoom = 1, width = '100%', height = '10
             <MapView
                 ref={mapRef}
                 style={{
-                    ...StyleSheet.absoluteFillObject,
+                    ...StyleSheet.absoluteFill,
                     width: '100%',
                     height: '100%',
                 }}
@@ -459,7 +459,7 @@ const DeliveryRoutePreview = ({ children, zoom = 1, width = '100%', height = '10
             </MapView>
 
             {/* Overlay content */}
-            <YStack position='absolute' style={{ ...StyleSheet.absoluteFillObject }}>
+            <YStack position='absolute' style={{ ...StyleSheet.absoluteFill }}>
                 {children}
             </YStack>
         </YStack>
