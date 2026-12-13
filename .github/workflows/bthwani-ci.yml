@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "22.22.0"
+      - name: Verify EAS native configuration
+        run: node --test scripts/prepare-eas.test.cjs
       - name: Locked dependency install
         run: corepack yarn@3.6.4 install --immutable --mode=skip-build
       - name: Apply reviewed application patches
@@ -33,9 +35,18 @@ jobs:
       - name: Typecheck
         if: ${{ !cancelled() && steps.patches.outcome == 'success' }}
         run: corepack yarn@3.6.4 run typecheck
+      - name: Upstream strict lint
+        if: ${{ !cancelled() && steps.patches.outcome == 'success' }}
+        run: corepack yarn@3.6.4 run lint:strict
+      - name: Upstream strict typecheck
+        if: ${{ !cancelled() && steps.patches.outcome == 'success' }}
+        run: corepack yarn@3.6.4 run typecheck:strict
       - name: Unit tests
         if: ${{ !cancelled() && steps.patches.outcome == 'success' }}
         run: corepack yarn@3.6.4 run test --ci --runInBand --no-watchman
+      - name: Web bundle
+        if: ${{ !cancelled() && steps.patches.outcome == 'success' }}
+        run: corepack yarn@3.6.4 run web:build
   build-customer-debug:
     # Retained for rollback while native builds move to EAS Remote.
     if: ${{ false }}

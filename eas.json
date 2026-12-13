@@ -11,7 +11,11 @@
       "node": "22.22.0",
       "env": {
         "APP_IDENTIFIER": "com.bthwani.customer.dev",
-        "FLEETBASE_HOST": "http://127.0.0.1:18000"
+        "FLEETBASE_HOST": "http://127.0.0.1:18000",
+        "SOCKETCLUSTER_HOST": "127.0.0.1",
+        "SOCKETCLUSTER_PORT": "38001",
+        "SOCKETCLUSTER_PATH": "/socketcluster/",
+        "SOCKETCLUSTER_SECURE": "false"
       },
       "android": {
         "ndk": "27.1.12297006",

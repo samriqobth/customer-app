@@ -8,12 +8,32 @@ if (!build || id !== build.env.APP_IDENTIFIER || !['android', 'ios'].includes(pl
 if (profile === 'production' && process.env.CONFIRMED_STORE_ID !== id) {
     throw new Error('Verify the existing store identity before enabling production builds');
 }
-if (!host || (profile !== 'development' && new URL(host).protocol !== 'https:')) {
+let apiUrl;
+try { apiUrl = new URL(host); } catch (_) { /* reported below */ }
+if (!apiUrl || !['http:', 'https:'].includes(apiUrl.protocol) || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash || (profile !== 'development' && apiUrl.protocol !== 'https:')) {
     throw new Error('Configure FLEETBASE_HOST for this EAS environment');
+}
+const configured = (key) => Boolean(process.env[key]?.trim()) && !/^(offline|ci|test)?[-_]?placeholder$/i.test(process.env[key].trim());
+
+for (const key of ['FLEETBASE_KEY', 'STOREFRONT_KEY']) {
+    if (!configured(key)) throw new Error('Configure ' + key + ' for this Storefront environment');
+}
+// The existing client uses Places and Routes. A qualified server proxy avoids
+// shipping an unrestricted HTTP key; native Maps SDK credentials are separate.
+if (!configured('GOOGLE_MAPS_PROXY') && !configured('GOOGLE_MAPS_API_KEY')) {
+    throw new Error('Configure GOOGLE_MAPS_PROXY or a qualified HTTP Maps credential');
+}
+
+const socketPort = Number(process.env.SOCKETCLUSTER_PORT);
+if (!configured('SOCKETCLUSTER_HOST') || !Number.isInteger(socketPort) || socketPort < 1 || socketPort > 65535 || !['true', 'false'].includes(process.env.SOCKETCLUSTER_SECURE) || !process.env.SOCKETCLUSTER_PATH?.startsWith('/')) {
+    throw new Error('Configure the SocketCluster endpoint explicitly');
+}
+if (profile !== 'development' && process.env.SOCKETCLUSTER_SECURE !== 'true') {
+    throw new Error('Use a secure SocketCluster endpoint outside development');
 }
 
 // react-native-config embeds these values in the binary. Never copy the whole environment.
-const keys = ['APP_IDENTIFIER', 'APP_NAME', 'APP_LINK_PREFIX', 'FLEETBASE_HOST', 'FLEETBASE_KEY', 'GOOGLE_MAPS_API_KEY', 'ANDROID_MAPS_SDK_KEY', 'STOREFRONT_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_IOS_CLIENT_ID'];
+const keys = ['SOCKETCLUSTER_HOST', 'SOCKETCLUSTER_PORT', 'SOCKETCLUSTER_PATH', 'SOCKETCLUSTER_SECURE', 'FLEETBASE_PUSH_APP', 'GOOGLE_MAPS_PROXY', 'GOOGLE_LOGIN_ENABLED', 'APPLE_LOGIN_ENABLED', 'APP_IDENTIFIER', 'APP_NAME', 'APP_LINK_PREFIX', 'FLEETBASE_HOST', 'FLEETBASE_KEY', 'GOOGLE_MAPS_API_KEY', 'ANDROID_MAPS_SDK_KEY', 'STOREFRONT_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_IOS_CLIENT_ID'];
 // The native Android Maps SDK uses a package/certificate-restricted key.
 // HTTP Google services must not receive that key.
 if (platform === 'android') {
@@ -31,7 +51,6 @@ const lines = keys.filter(key => process.env[key]).map(key => {
     }
     return key + '=' + process.env[key];
 });
-fs.writeFileSync('.env', lines.join('\n') + '\n', { flag: 'wx', mode: 0o600 });
 
 if (platform === 'android') {
     const file = process.env.GOOGLE_SERVICES_JSON;
@@ -57,3 +76,5 @@ if (platform === 'ios') {
     }
     fs.writeFileSync(path, source.replaceAll(setting, 'PRODUCT_BUNDLE_IDENTIFIER = ' + id + ';'));
 }
+
+fs.writeFileSync('.env', lines.join('\n') + '\n', { flag: 'wx', mode: 0o600 });
