@@ -351,7 +351,7 @@ yarn generate:launch-screen
 | `yarn pod:install`, `yarn pod:reset` | iOS dependencies |
 | `yarn brand:link` | Re-link `brand/` after adding or removing a file in it |
 
-CI lints, type-checks, runs the tests with coverage, builds the web bundle, and builds iOS and Android on every pull request.
+CI verifies JavaScript changes; native development builds follow the central mobile procedure and must be separately verified.
 
 ## Contributing
 
